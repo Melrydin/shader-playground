@@ -3,11 +3,13 @@ class_name DayNightCycle
 extends Node2D
 ## Game clock with sun, moon and ambient light.
 ##
-## Lights follow the clock every frame. Projected shadows are only told to update
-## when their direction, length or strength changed noticeably, because moving
-## every shadow by a fraction of a pixel each frame costs CPU time for nothing.
+## Lights and shadows follow the clock every frame. Shadow direction, length and
+## strength are published as global shader parameters (global_shadow_*) and the
+## shadow shader projects every sprite itself, so no shadow node is touched per
+## frame. Only one cycle can be active at a time.
 
-## Emitted when the shadow direction, length or strength changed noticeably.
+## Emitted when a setting changed that shadows need on the CPU (their maximum
+## length for culling), not when the clock advances.
 signal shadows_changed
 
 const CYCLE_GROUP := &"day_night_controllers"
@@ -63,10 +65,6 @@ const MINIMUM_SHADOW_LENGTH := 12.0
 		maximum_shadow_length = maxf(value, 1.0)
 		update_lighting(true)
 
-## Shadows are re-projected once their angle moved by this many degrees
-## (or their length or strength changed by a similar visible amount).
-@export_range(0.01, 2.0, 0.01) var shadow_update_step: float = 0.2
-
 ## Direction in which shadows point, in degrees (0 = right, 90 = down).
 var shadow_angle := 0.0
 ## 0 = no shadow (light at the horizon), 1 = full shadow.
@@ -74,10 +72,6 @@ var shadow_strength := 0.0
 
 # Shadow length per pixel of object height: cot(light elevation) * scale.
 var _shadow_length_factor := 0.0
-# Values the shadows were last projected with.
-var _published_angle := 0.0
-var _published_factor := 0.0
-var _published_strength := 0.0
 
 @onready var _sun := get_node_or_null("SunLight") as DirectionalLight2D
 @onready var _moon := get_node_or_null("MoonLight") as DirectionalLight2D
@@ -111,21 +105,26 @@ func get_sun_azimuth() -> float:
 
 ## Shadow length in pixels for an object of the given height.
 func get_shadow_length(object_height: float) -> float:
-	var minimum := minf(MINIMUM_SHADOW_LENGTH, maximum_shadow_length)
-	return clampf(object_height * _shadow_length_factor, minimum, maximum_shadow_length)
+	return clampf(
+		object_height * _shadow_length_factor, get_minimum_shadow_length(), maximum_shadow_length
+	)
 
 
-## Updates lights and shadow values. force = true always notifies the shadows.
-func update_lighting(force := false) -> void:
+## Shortest shadow length in pixels that the shaders use.
+func get_minimum_shadow_length() -> float:
+	return minf(MINIMUM_SHADOW_LENGTH, maximum_shadow_length)
+
+
+## Updates lights and shadow values. settings_changed = true also notifies the
+## shadows (a setting changed, not just the clock).
+func update_lighting(settings_changed := false) -> void:
 	if not is_node_ready():
 		return
 	var altitude := get_sun_altitude()
 	_update_lights(altitude)
 	_update_shadow_values(altitude)
-	if force or _shadow_values_moved():
-		_published_angle = shadow_angle
-		_published_factor = _shadow_length_factor
-		_published_strength = shadow_strength
+	_publish_shadow_values()
+	if settings_changed:
 		shadows_changed.emit()
 
 
@@ -163,13 +162,14 @@ func _update_shadow_values(altitude: float) -> void:
 	_shadow_length_factor = shadow_length_scale * horizontal / maxf(height, 0.001)
 
 
-func _shadow_values_moved() -> bool:
-	var step_ratio := deg_to_rad(shadow_update_step)
-	if absf(angle_difference(deg_to_rad(_published_angle), deg_to_rad(shadow_angle))) >= step_ratio:
-		return true
-	if absf(shadow_strength - _published_strength) >= step_ratio:
-		return true
-	# Relative length change: the angle step in radians moves the tip by a
-	# similar distance as this length change.
-	var reference := maxf(absf(_published_factor), 0.001)
-	return absf(_shadow_length_factor - _published_factor) / reference >= step_ratio
+func _publish_shadow_values() -> void:
+	var direction := Vector2.from_angle(deg_to_rad(shadow_angle))
+	RenderingServer.global_shader_parameter_set(&"global_shadow_direction", direction)
+	RenderingServer.global_shader_parameter_set(
+		&"global_shadow_length_factor", _shadow_length_factor
+	)
+	RenderingServer.global_shader_parameter_set(
+		&"global_shadow_length_min", get_minimum_shadow_length()
+	)
+	RenderingServer.global_shader_parameter_set(&"global_shadow_length_max", maximum_shadow_length)
+	RenderingServer.global_shader_parameter_set(&"global_shadow_strength", shadow_strength)

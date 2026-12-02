@@ -59,3 +59,43 @@ shore_noise_scale={
 "type": "float",
 "value": 0.04
 }
+global_wind_enabled={
+"type": "bool",
+"value": false
+}
+global_wind_strength={
+"type": "float",
+"value": 0.12
+}
+global_wind_speed={
+"type": "float",
+"value": 0.08
+}
+global_wind_noise_scale={
+"type": "float",
+"value": 0.003
+}
+global_wind_direction={
+"type": "vec2",
+"value": Vector2(1, 0)
+}
+global_shadow_direction={
+"type": "vec2",
+"value": Vector2(0.70710677, 0.70710677)
+}
+global_shadow_length_factor={
+"type": "float",
+"value": 1.0
+}
+global_shadow_length_min={
+"type": "float",
+"value": 12.0
+}
+global_shadow_length_max={
+"type": "float",
+"value": 256.0
+}
+global_shadow_strength={
+"type": "float",
+"value": 1.0
+}

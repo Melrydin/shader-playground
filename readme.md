@@ -46,8 +46,8 @@ Tune the coast under **Project Settings → Shader Globals**: `shore_roughness`
 ## Objects, wind and shadows
 
 Create new objects as inherited scenes of `objects/world_object.tscn`, place them
-under `ObjectContainer` (Y-sorted) and set **Foot Pixel** on `ProjectedShadow` to
-the pixel where the object touches the ground.
+under `ObjectContainer` and set **Foot Pixel** on `ProjectedShadow` to the pixel
+where the object touches the ground.
 
 - **ProjectedShadow** draws a skewed copy of the sprite, anchored at the foot pixel.
 - **WindController** sets strength, direction and speed for all trees; the motion
@@ -55,23 +55,38 @@ the pixel where the object touches the ground.
 - **DayNightCycle** drives sun, moon and ambient light. Shadow direction, length
   (`height × cot(light elevation)`) and strength follow the light.
 
-Shadows find their controllers once and listen to the `shadows_changed` and
-`wind_changed` signals. Per-object settings override the controllers when
-`Follow Day Night Cycle` / `Follow Wind Controller` are off.
+Both controllers publish their values as global shader parameters
+(`global_wind_*`, `global_shadow_*` in Project Settings → Shader Globals), and the
+shaders skew and bend every sprite themselves. Only one WindController and one
+DayNightCycle can be active at a time. `ProjectedShadow` only hands the shaders
+the values that are fixed per object (foot pixel, height, width). Objects with
+the same values share one material copy, so they batch. Per-object settings
+override the controllers when `Follow Day Night Cycle` / `Follow Wind Controller`
+are off.
+
+**ObjectContainer** (`objects/y_sort_strips.gd`) is a Y-sorted container in the
+editor. At runtime it moves its objects into horizontal strips (`Strip Height`,
+default one tile row), each Y-sorted on its own and ordered top to bottom. The
+draw order stays the same, but sorting is much cheaper. Add moving objects with
+`add_object(node, true)` so they change strips as they move, or call
+`update_object(node)` after moving them.
 
 ## Performance
 
-Target: stable 120 FPS. Measured at 1280 × 720, VSync off (Radeon 780M):
+Target: stable 120 FPS (99th percentile frame time ≤ 8.33 ms). Stress test at
+1280 × 720, VSync off, RTX 5070: 100 × 100 cells with 17 % water, 10 000 trees,
+day/night cycle running.
 
-| Scene | FPS |
-|---|---:|
-| Demo scene (7 trees) | ~900 |
-| + 200 trees | ~406 |
-| + 1000 trees | ~132 |
+| View | Avg FPS | p99 FPS |
+|---|---:|---:|
+| 1:1 | ~330–370 | ~270–310 |
+| Zoom 0.5 | ~210 | ~180 |
+| Whole map (zoom 0.225) | ~150 | ~126 |
 
-Nothing searches the scene tree per frame. Shadows are re-projected only after a
-visible change (`Shadow Update Step`, default 0.2°). Wind and water animate on
-the GPU, and terrain is built once in `_ready()`.
+Nothing runs per object per frame: light, wind and water animate on the GPU,
+and changing the wind costs the same for one tree or ten thousand. The remaining
+cost is the renderer's CPU time per visible canvas item (GPU time is ~0.5 ms).
+Terrain is built once in `_ready()` (~0.24 s for 100 × 100 cells).
 
 ## Credits
 

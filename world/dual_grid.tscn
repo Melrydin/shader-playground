@@ -17,6 +17,7 @@
 [ext_resource type="Texture2D" uid="uid://cfbpunjhucq1k" path="res://water/textures/water_bank_frames.png" id="12_bank"]
 [ext_resource type="Material" path="res://water/riverbed.tres" id="13_riverbed"]
 [ext_resource type="Material" path="res://water/shore_bank.tres" id="14_shore_bank"]
+[ext_resource type="Script" path="res://objects/y_sort_strips.gd" id="15_strips"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_unybh"]
 texture = ExtResource("1_genbj")
@@ -596,6 +597,7 @@ tile_set = SubResource("TileSet_genbj")
 [node name="ObjectContainer" type="Node2D" parent="." unique_id=544856105]
 z_index = 10
 y_sort_enabled = true
+script = ExtResource("15_strips")
 
 [node name="Tree" parent="ObjectContainer" unique_id=2140803042 instance=ExtResource("8_b0u5v")]
 position = Vector2(375, 410)

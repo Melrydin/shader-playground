@@ -9,7 +9,7 @@ void vertex() {
 	sprite_modulate = COLOR;
 	vec2 local_anchor = VERTEX + (wind_pivot - UV) * wind_texture_size;
 	world_wind_anchor = (MODEL_MATRIX * vec4(local_anchor, 0.0, 1.0)).xy;
-	vec2 expansion = (UV * 2.0 - 1.0) * wind_padding;
+	vec2 expansion = (UV * 2.0 - 1.0) * foliage_wind_padding();
 	VERTEX += expansion;
 	UV += expansion / wind_texture_size;
 }
