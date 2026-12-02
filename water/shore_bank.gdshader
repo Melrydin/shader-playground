@@ -14,7 +14,7 @@ uniform float wet_width_variation : hint_range(0.0, 8.0) = 1.5;
 uniform float under_water_width : hint_range(0.0, 24.0) = 14.0;
 // Number of darkness steps and how ragged the transitions are.
 uniform int steps : hint_range(1, 4) = 1;
-uniform float edge_dither : hint_range(0.0, 1.0) = 0.3;
+uniform float edge_dither : hint_range(0.0, 1.0) = 0.5;
 
 varying vec2 world_position;
 

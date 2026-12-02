@@ -29,11 +29,11 @@ noise. The coast therefore follows the painted cells with rounded corners and
 small bumps, without seams or repetition.
 
 From land to water the shore reads: darkened wet ground, a sandy rim (grass
-only), a pale
-line where the water starts, a light shallow band, then deep water.
+only), a pale line where the water starts, a light shallow band, then deep water.
 
 - `pixel_water` – sandy rim (`Rim Color`; `Rim Width Dirt/Sand/Grass` per
-  neighbouring ground, by default only on grass), edge line
+  neighbouring ground, by default only on grass; its alpha keeps it subtle),
+  `Edge Dither` for ragged, interlocking band edges, edge line
   (`Edge Line Color`, `Edge Line Width`), surface colour, caustics, foam and a
   gentle wave that washes over the rim.
 - `riverbed` – pebble bed visible through shallow water.

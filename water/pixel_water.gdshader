@@ -46,16 +46,20 @@ uniform float wave_speed : hint_range(0.0, 4.0) = 0.8;
 // Shore seen from land to water: a sandy rim at the waterline, then a pale line
 // where the water starts. The waves wash over the rim; widths are in pixels.
 // The rim width depends on the ground next to it; 0 means no rim.
-uniform vec4 rim_color : source_color = vec4(0.49, 0.45, 0.33, 1.0);
+// Alpha of rim_color lets the ground show through, which keeps the rim subtle.
+uniform vec4 rim_color : source_color = vec4(0.62, 0.46, 0.27, 0.6);
 uniform float rim_width_dirt : hint_range(0.0, 8.0) = 0.0;
 uniform float rim_width_sand : hint_range(0.0, 8.0) = 0.0;
 uniform float rim_width_grass : hint_range(0.0, 8.0) = 3.0;
-uniform float rim_width_variation : hint_range(0.0, 4.0) = 1.0;
+// Large variation lets the rim thin out and break into patches along the coast.
+uniform float rim_width_variation : hint_range(0.0, 4.0) = 2.5;
 // The land side of the rim is dry and a little lighter.
 uniform float rim_dry_width : hint_range(0.0, 4.0) = 1.0;
-uniform float rim_dry_brightness : hint_range(1.0, 1.5) = 1.15;
-uniform vec4 edge_line_color : source_color = vec4(0.54, 0.53, 0.45, 0.85);
+uniform float rim_dry_brightness : hint_range(1.0, 1.5) = 1.1;
+uniform vec4 edge_line_color : source_color = vec4(0.54, 0.53, 0.45, 0.5);
 uniform float edge_line_width : hint_range(0.0, 6.0) = 2.0;
+// Pixel noise on every boundary (in pixels), so bands interlock like pixel art.
+uniform float edge_dither : hint_range(0.0, 3.0) = 1.5;
 
 varying vec2 world_position;
 varying vec4 sprite_modulate;
@@ -77,9 +81,10 @@ void fragment() {
 	float rim_width = ground == 1 ? rim_width_sand : (ground == 2 ? rim_width_grass : rim_width_dirt);
 	float rim_noise = shore_wobble(pixel * 1.9 + vec2(31.0, 5.0)) * rim_width_variation;
 	float rim = rim_width > 0.0 ? max(0.0, rim_width + rim_noise) : 0.0;
+	float dither = (shore_hash(pixel) - 0.5) * edge_dither;
 	// Distance from the moving water edge, which lies just beyond the sandy rim.
 	float level = coast - rim + shore_wave;
-	bool on_rim = level < 0.0;
+	bool on_rim = level + dither < 0.0;
 	if (on_rim && rim_width <= 0.0) {
 		discard; // Receding wave on a shore without rim: show the wet ground.
 	}
@@ -117,11 +122,11 @@ void fragment() {
 		/ foam_quantize_amount;
 	vec4 edge = vec4(foam_color.rgb, foam * foam_color.a);
 	color = mix(color, edge, edge.a);
-	float line = (1.0 - step(edge_line_width, level)) * edge_line_color.a;
+	float line = (1.0 - step(edge_line_width, level - dither)) * edge_line_color.a;
 	color = vec4(mix(color.rgb, edge_line_color.rgb, line), max(color.a, line));
 	float depth = 1.0 - smoothstep(0.02, 0.65, mask.r);
 	float opacity = mix(color.a, max(color.a, deep_water_opacity), depth);
 	vec4 rim_shade = rim_color;
-	rim_shade.rgb *= coast < rim_dry_width ? rim_dry_brightness : 1.0;
+	rim_shade.rgb *= coast + dither < rim_dry_width ? rim_dry_brightness : 1.0;
 	COLOR = on_rim ? rim_shade * sprite_modulate : vec4(color.rgb, opacity * mask.a);
 }
