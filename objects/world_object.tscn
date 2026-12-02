@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://xod0sfoo5s4h"]
+
+[ext_resource type="Shader" path="res://objects/shadow/projected_shadow.gdshader" id="1_shadow_shader"]
+[ext_resource type="Script" uid="uid://bfm0dxwu38r8i" path="res://objects/shadow/projected_shadow.gd" id="2_shadow_script"]
+[ext_resource type="Shader" path="res://objects/wind/foliage_wind.gdshader" id="3_wind_shader"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_wind"]
+seed = 42
+frequency = 0.04
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_wind"]
+width = 256
+height = 256
+seamless = true
+noise = SubResource("FastNoiseLite_wind")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_foliage"]
+shader = ExtResource("3_wind_shader")
+shader_parameter/wind_noise = SubResource("NoiseTexture2D_wind")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_projected_shadow"]
+shader = ExtResource("1_shadow_shader")
+shader_parameter/shadow_color = Color(0.06, 0.04, 0.09, 0.32)
+shader_parameter/wind_noise = SubResource("NoiseTexture2D_wind")
+
+[node name="WorldObject" type="Node2D" unique_id=2140803042]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1373781841]
+material = SubResource("ShaderMaterial_foliage")
+
+[node name="ProjectedShadow" type="Sprite2D" parent="." unique_id=1354931017]
+z_index = -5
+material = SubResource("ShaderMaterial_projected_shadow")
+centered = false
+script = ExtResource("2_shadow_script")

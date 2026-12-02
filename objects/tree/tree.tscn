@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://n8lrkkio60cy"]
+
+[ext_resource type="PackedScene" uid="uid://xod0sfoo5s4h" path="res://objects/world_object.tscn" id="1_r6wkp"]
+[ext_resource type="Texture2D" uid="uid://cvgkc4ivgs4ak" path="res://objects/tree/tree.png" id="2_5qchx"]
+[node name="Tree" unique_id=2140803042 instance=ExtResource("1_r6wkp")]
+
+[node name="Sprite2D" parent="." index="0" unique_id=1373781841]
+position = Vector2(0, -52)
+texture = ExtResource("2_5qchx")
+
+[node name="ProjectedShadow" parent="." index="1" unique_id=1354931017]
+foot_pixel = Vector2(46.5, 95.5)
+wind_enabled = true

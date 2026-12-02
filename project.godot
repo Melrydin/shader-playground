@@ -1,0 +1,61 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="ShaderPlayground"
+run/main_scene="uid://ce8n0utka2kvs"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="viewport"
+window/stretch/scale_mode="integer"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+rendering_device/driver.windows="d3d12"
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+
+[shader_globals]
+
+shore_field={
+"type": "sampler2D",
+"value": ""
+}
+shore_field_origin={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+shore_field_size={
+"type": "vec2",
+"value": Vector2(1, 1)
+}
+shore_cell_size={
+"type": "float",
+"value": 32.0
+}
+shore_roughness={
+"type": "float",
+"value": 8.0
+}
+shore_noise_scale={
+"type": "float",
+"value": 0.03
+}

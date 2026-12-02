@@ -1,0 +1,80 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dj3rq05eh8pp2"]
+
+[ext_resource type="Shader" uid="uid://c06sl2fawu0tb" path="res://water/pixel_water.gdshader" id="1_td3tm"]
+[ext_resource type="Texture2D" path="res://water/textures/water_highlights.png" id="2_td3tm"]
+[ext_resource type="Texture2D" path="res://water/textures/water_caustics.png" id="3_2rte8"]
+
+[ext_resource type="Texture2D" path="res://water/water_motion_noise.tres" id="4_motion"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_61s6e"]
+frequency = 0.0191
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_td3tm"]
+noise = SubResource("FastNoiseLite_61s6e")
+
+
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_2rte8"]
+frequency = 0.02
+fractal_octaves = 2
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_uxc34"]
+noise = SubResource("FastNoiseLite_2rte8")
+seamless = true
+seamless_blend_skirt = 0.2
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_uxc34"]
+frequency = 0.001
+fractal_octaves = 4
+fractal_lacunarity = 4.0
+fractal_gain = 1.0
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_x0elj"]
+noise = SubResource("FastNoiseLite_uxc34")
+seamless = true
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_x0elj"]
+seed = 1
+frequency = 0.0012
+fractal_octaves = 4
+fractal_lacunarity = 4.0
+fractal_gain = 1.0
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_8xoa5"]
+noise = SubResource("FastNoiseLite_x0elj")
+seamless = true
+
+[resource]
+shader = ExtResource("1_td3tm")
+shader_parameter/water_color = Color(0.33, 0.39, 0.37, 0.35)
+shader_parameter/deep_water_opacity = 0.55
+shader_parameter/shallow_color = Color(0.7, 0.71, 0.64, 0.32)
+shader_parameter/shallow_start = 0.45
+shader_parameter/shallow_end = 0.85
+shader_parameter/caustic_texture_scale = 0.0055
+shader_parameter/movement_speed = 0.25
+shader_parameter/movement_scale = 0.05
+shader_parameter/movement_noise = ExtResource("4_motion")
+shader_parameter/movement_strength = 0.03
+shader_parameter/caustic_texture = ExtResource("3_2rte8")
+shader_parameter/caustic_color = Color(0.7, 0.8, 0.74, 0.14)
+shader_parameter/highlight_texture = ExtResource("2_td3tm")
+shader_parameter/highlight_color = Color(1, 1, 1, 0.65)
+shader_parameter/random_fade_speed = 0.03
+shader_parameter/random_fade_scale = 0.001
+shader_parameter/random_fade_noise = SubResource("NoiseTexture2D_uxc34")
+shader_parameter/random_fade_strength = 0.6
+shader_parameter/specular_scale = 0.007
+shader_parameter/specular_speed = 0.03
+shader_parameter/specular_noise_1 = SubResource("NoiseTexture2D_x0elj")
+shader_parameter/specular_noise_2 = SubResource("NoiseTexture2D_8xoa5")
+shader_parameter/specular_threshold = 0.15
+shader_parameter/specular_color = Color(1, 1, 1, 0.65)
+shader_parameter/foam_color = Color(0.8, 0.8, 0.72, 0.7)
+shader_parameter/foam_wave_speed = 5.0
+shader_parameter/foam_noise_scale = 8e-05
+shader_parameter/foam_noise = SubResource("NoiseTexture2D_td3tm")
+shader_parameter/foam_noise_amount = 0.8
+shader_parameter/foam_frequency = 18.0
+shader_parameter/foam_quantize_amount = 3.5
+shader_parameter/animation_speed = 1.0

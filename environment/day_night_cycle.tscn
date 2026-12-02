@@ -1,0 +1,17 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://environment/day_night_cycle.gd" id="1_cycle"]
+
+[node name="DayNightCycle" type="Node2D"]
+script = ExtResource("1_cycle")
+
+[node name="AmbientLight" type="CanvasModulate" parent="."]
+color = Color(0.35, 0.38, 0.42, 1)
+
+[node name="SunLight" type="DirectionalLight2D" parent="."]
+color = Color(1, 0.96, 0.85, 1)
+energy = 0.7
+
+[node name="MoonLight" type="DirectionalLight2D" parent="."]
+color = Color(0.5, 0.64, 1, 1)
+energy = 0.0

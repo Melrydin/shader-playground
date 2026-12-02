@@ -1,0 +1,621 @@
+[gd_scene format=4 uid="uid://ce8n0utka2kvs"]
+
+[ext_resource type="Texture2D" uid="uid://bxiefuisiwvh5" path="res://terrain/tiles/tilemapPlaceholders.png" id="1_genbj"]
+[ext_resource type="Script" uid="uid://dem6kn8i1r8d5" path="res://world/dual_grid.gd" id="1_unybh"]
+[ext_resource type="Texture2D" uid="uid://dcf3gg8u6qd5r" path="res://terrain/tiles/gras_maske.png" id="5_2gayb"]
+[ext_resource type="Texture2D" uid="uid://xjgrhrwlk8sw" path="res://terrain/textures/dirt.png" id="6_4nadb"]
+[ext_resource type="Texture2D" uid="uid://cmh804qcfkegn" path="res://terrain/tiles/dirt_maske.png" id="6_kafol"]
+[ext_resource type="Shader" uid="uid://cdy0jlvf4x50i" path="res://terrain/terrain_texture.gdshader" id="6_q5n77"]
+[ext_resource type="Texture2D" uid="uid://csqflwd2l4nm8" path="res://terrain/tiles/sand_maske.png" id="7_4nadb"]
+[ext_resource type="PackedScene" uid="uid://n8lrkkio60cy" path="res://objects/tree/tree.tscn" id="8_b0u5v"]
+[ext_resource type="Texture2D" uid="uid://bjjco0g4fls6t" path="res://terrain/textures/gras.png" id="9_2gayb"]
+[ext_resource type="PackedScene" path="res://environment/day_night_cycle.tscn" id="9_day_night"]
+[ext_resource type="Texture2D" uid="uid://dekv6wkh8s8ly" path="res://terrain/textures/sand.png" id="9_kafol"]
+[ext_resource type="Texture2D" uid="uid://dgw4g375eg41x" path="res://water/textures/water_shore_frames.png" id="10_bh2pe"]
+[ext_resource type="PackedScene" path="res://environment/wind_controller.tscn" id="10_wind"]
+[ext_resource type="Material" uid="uid://dj3rq05eh8pp2" path="res://water/pixel_water.tres" id="11_water_material"]
+
+[ext_resource type="Texture2D" path="res://water/textures/water_bank_frames.png" id="12_bank"]
+
+[ext_resource type="ShaderMaterial" path="res://water/riverbed.tres" id="13_riverbed"]
+[ext_resource type="ShaderMaterial" path="res://water/shore_bank.tres" id="14_shore_bank"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_unybh"]
+texture = ExtResource("1_genbj")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+0:1/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_h0g25"]
+tile_size = Vector2i(32, 32)
+sources/0 = SubResource("TileSetAtlasSource_unybh")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4nadb"]
+shader = ExtResource("6_q5n77")
+shader_parameter/terrain_texture = ExtResource("6_4nadb")
+shader_parameter/texture_scale = 1.0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_bh2pe"]
+texture = ExtResource("5_2gayb")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+3:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+3:2/0 = 0
+1:3/0 = 0
+2:3/0 = 0
+3:3/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_lhpyp"]
+texture = ExtResource("6_kafol")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+3:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+3:2/0 = 0
+1:3/0 = 0
+2:3/0 = 0
+3:3/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_go53t"]
+texture = ExtResource("7_4nadb")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+2:1/0 = 0
+3:1/0 = 0
+0:2/0 = 0
+1:2/0 = 0
+2:2/0 = 0
+3:2/0 = 0
+1:3/0 = 0
+2:3/0 = 0
+3:3/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_sfm14"]
+texture = ExtResource("10_bh2pe")
+texture_region_size = Vector2i(32, 32)
+0:0/animation_columns = 10
+0:0/animation_separation = Vector2i(3, 0)
+0:0/animation_speed = 6.0
+0:0/animation_frame_0/duration = 3.0
+0:0/animation_frame_1/duration = 1.0
+0:0/animation_frame_2/duration = 0.5
+0:0/animation_frame_3/duration = 1.0
+0:0/animation_frame_4/duration = 1.5
+0:0/animation_frame_5/duration = 3.0
+0:0/animation_frame_6/duration = 1.0
+0:0/animation_frame_7/duration = 0.5
+0:0/animation_frame_8/duration = 1.0
+0:0/animation_frame_9/duration = 1.5
+0:0/0 = 0
+1:0/animation_columns = 10
+1:0/animation_separation = Vector2i(3, 0)
+1:0/animation_speed = 6.0
+1:0/animation_frame_0/duration = 3.0
+1:0/animation_frame_1/duration = 1.0
+1:0/animation_frame_2/duration = 0.5
+1:0/animation_frame_3/duration = 1.0
+1:0/animation_frame_4/duration = 1.5
+1:0/animation_frame_5/duration = 3.0
+1:0/animation_frame_6/duration = 1.0
+1:0/animation_frame_7/duration = 0.5
+1:0/animation_frame_8/duration = 1.0
+1:0/animation_frame_9/duration = 1.5
+1:0/0 = 0
+2:0/animation_columns = 10
+2:0/animation_separation = Vector2i(3, 0)
+2:0/animation_speed = 6.0
+2:0/animation_frame_0/duration = 3.0
+2:0/animation_frame_1/duration = 1.0
+2:0/animation_frame_2/duration = 0.5
+2:0/animation_frame_3/duration = 1.0
+2:0/animation_frame_4/duration = 1.5
+2:0/animation_frame_5/duration = 3.0
+2:0/animation_frame_6/duration = 1.0
+2:0/animation_frame_7/duration = 0.5
+2:0/animation_frame_8/duration = 1.0
+2:0/animation_frame_9/duration = 1.5
+2:0/0 = 0
+3:0/animation_columns = 10
+3:0/animation_separation = Vector2i(3, 0)
+3:0/animation_speed = 6.0
+3:0/animation_frame_0/duration = 3.0
+3:0/animation_frame_1/duration = 1.0
+3:0/animation_frame_2/duration = 0.5
+3:0/animation_frame_3/duration = 1.0
+3:0/animation_frame_4/duration = 1.5
+3:0/animation_frame_5/duration = 3.0
+3:0/animation_frame_6/duration = 1.0
+3:0/animation_frame_7/duration = 0.5
+3:0/animation_frame_8/duration = 1.0
+3:0/animation_frame_9/duration = 1.5
+3:0/0 = 0
+0:1/animation_columns = 10
+0:1/animation_separation = Vector2i(3, 0)
+0:1/animation_speed = 6.0
+0:1/animation_frame_0/duration = 3.0
+0:1/animation_frame_1/duration = 1.0
+0:1/animation_frame_2/duration = 0.5
+0:1/animation_frame_3/duration = 1.0
+0:1/animation_frame_4/duration = 1.5
+0:1/animation_frame_5/duration = 3.0
+0:1/animation_frame_6/duration = 1.0
+0:1/animation_frame_7/duration = 0.5
+0:1/animation_frame_8/duration = 1.0
+0:1/animation_frame_9/duration = 1.5
+0:1/0 = 0
+1:1/animation_columns = 10
+1:1/animation_separation = Vector2i(3, 0)
+1:1/animation_speed = 6.0
+1:1/animation_frame_0/duration = 3.0
+1:1/animation_frame_1/duration = 1.0
+1:1/animation_frame_2/duration = 0.5
+1:1/animation_frame_3/duration = 1.0
+1:1/animation_frame_4/duration = 1.5
+1:1/animation_frame_5/duration = 3.0
+1:1/animation_frame_6/duration = 1.0
+1:1/animation_frame_7/duration = 0.5
+1:1/animation_frame_8/duration = 1.0
+1:1/animation_frame_9/duration = 1.5
+1:1/0 = 0
+2:1/animation_columns = 10
+2:1/animation_separation = Vector2i(3, 0)
+2:1/animation_speed = 6.0
+2:1/animation_frame_0/duration = 3.0
+2:1/animation_frame_1/duration = 1.0
+2:1/animation_frame_2/duration = 0.5
+2:1/animation_frame_3/duration = 1.0
+2:1/animation_frame_4/duration = 1.5
+2:1/animation_frame_5/duration = 3.0
+2:1/animation_frame_6/duration = 1.0
+2:1/animation_frame_7/duration = 0.5
+2:1/animation_frame_8/duration = 1.0
+2:1/animation_frame_9/duration = 1.5
+2:1/0 = 0
+3:1/animation_columns = 10
+3:1/animation_separation = Vector2i(3, 0)
+3:1/animation_speed = 6.0
+3:1/animation_frame_0/duration = 3.0
+3:1/animation_frame_1/duration = 1.0
+3:1/animation_frame_2/duration = 0.5
+3:1/animation_frame_3/duration = 1.0
+3:1/animation_frame_4/duration = 1.5
+3:1/animation_frame_5/duration = 3.0
+3:1/animation_frame_6/duration = 1.0
+3:1/animation_frame_7/duration = 0.5
+3:1/animation_frame_8/duration = 1.0
+3:1/animation_frame_9/duration = 1.5
+3:1/0 = 0
+0:2/animation_columns = 10
+0:2/animation_separation = Vector2i(3, 0)
+0:2/animation_speed = 6.0
+0:2/animation_frame_0/duration = 3.0
+0:2/animation_frame_1/duration = 1.0
+0:2/animation_frame_2/duration = 0.5
+0:2/animation_frame_3/duration = 1.0
+0:2/animation_frame_4/duration = 1.5
+0:2/animation_frame_5/duration = 3.0
+0:2/animation_frame_6/duration = 1.0
+0:2/animation_frame_7/duration = 0.5
+0:2/animation_frame_8/duration = 1.0
+0:2/animation_frame_9/duration = 1.5
+0:2/0 = 0
+1:2/animation_columns = 10
+1:2/animation_separation = Vector2i(3, 0)
+1:2/animation_speed = 6.0
+1:2/animation_frame_0/duration = 3.0
+1:2/animation_frame_1/duration = 1.0
+1:2/animation_frame_2/duration = 0.5
+1:2/animation_frame_3/duration = 1.0
+1:2/animation_frame_4/duration = 1.5
+1:2/animation_frame_5/duration = 3.0
+1:2/animation_frame_6/duration = 1.0
+1:2/animation_frame_7/duration = 0.5
+1:2/animation_frame_8/duration = 1.0
+1:2/animation_frame_9/duration = 1.5
+1:2/0 = 0
+2:2/animation_columns = 10
+2:2/animation_separation = Vector2i(3, 0)
+2:2/animation_speed = 6.0
+2:2/animation_frame_0/duration = 3.0
+2:2/animation_frame_1/duration = 1.0
+2:2/animation_frame_2/duration = 0.5
+2:2/animation_frame_3/duration = 1.0
+2:2/animation_frame_4/duration = 1.5
+2:2/animation_frame_5/duration = 3.0
+2:2/animation_frame_6/duration = 1.0
+2:2/animation_frame_7/duration = 0.5
+2:2/animation_frame_8/duration = 1.0
+2:2/animation_frame_9/duration = 1.5
+2:2/0 = 0
+3:2/animation_columns = 10
+3:2/animation_separation = Vector2i(3, 0)
+3:2/animation_speed = 6.0
+3:2/animation_frame_0/duration = 3.0
+3:2/animation_frame_1/duration = 1.0
+3:2/animation_frame_2/duration = 0.5
+3:2/animation_frame_3/duration = 1.0
+3:2/animation_frame_4/duration = 1.5
+3:2/animation_frame_5/duration = 3.0
+3:2/animation_frame_6/duration = 1.0
+3:2/animation_frame_7/duration = 0.5
+3:2/animation_frame_8/duration = 1.0
+3:2/animation_frame_9/duration = 1.5
+3:2/0 = 0
+1:3/animation_columns = 10
+1:3/animation_separation = Vector2i(3, 0)
+1:3/animation_speed = 6.0
+1:3/animation_frame_0/duration = 3.0
+1:3/animation_frame_1/duration = 1.0
+1:3/animation_frame_2/duration = 0.5
+1:3/animation_frame_3/duration = 1.0
+1:3/animation_frame_4/duration = 1.5
+1:3/animation_frame_5/duration = 3.0
+1:3/animation_frame_6/duration = 1.0
+1:3/animation_frame_7/duration = 0.5
+1:3/animation_frame_8/duration = 1.0
+1:3/animation_frame_9/duration = 1.5
+1:3/0 = 0
+2:3/animation_columns = 10
+2:3/animation_separation = Vector2i(3, 0)
+2:3/animation_speed = 6.0
+2:3/animation_frame_0/duration = 3.0
+2:3/animation_frame_1/duration = 1.0
+2:3/animation_frame_2/duration = 0.5
+2:3/animation_frame_3/duration = 1.0
+2:3/animation_frame_4/duration = 1.5
+2:3/animation_frame_5/duration = 3.0
+2:3/animation_frame_6/duration = 1.0
+2:3/animation_frame_7/duration = 0.5
+2:3/animation_frame_8/duration = 1.0
+2:3/animation_frame_9/duration = 1.5
+2:3/0 = 0
+3:3/animation_columns = 10
+3:3/animation_separation = Vector2i(3, 0)
+3:3/animation_speed = 6.0
+3:3/animation_frame_0/duration = 3.0
+3:3/animation_frame_1/duration = 1.0
+3:3/animation_frame_2/duration = 0.5
+3:3/animation_frame_3/duration = 1.0
+3:3/animation_frame_4/duration = 1.5
+3:3/animation_frame_5/duration = 3.0
+3:3/animation_frame_6/duration = 1.0
+3:3/animation_frame_7/duration = 0.5
+3:3/animation_frame_8/duration = 1.0
+3:3/animation_frame_9/duration = 1.5
+3:3/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_bank"]
+texture = ExtResource("12_bank")
+texture_region_size = Vector2i(32, 32)
+0:0/animation_columns = 10
+0:0/animation_separation = Vector2i(3, 0)
+0:0/animation_speed = 6.0
+0:0/animation_frame_0/duration = 3.0
+0:0/animation_frame_1/duration = 1.0
+0:0/animation_frame_2/duration = 0.5
+0:0/animation_frame_3/duration = 1.0
+0:0/animation_frame_4/duration = 1.5
+0:0/animation_frame_5/duration = 3.0
+0:0/animation_frame_6/duration = 1.0
+0:0/animation_frame_7/duration = 0.5
+0:0/animation_frame_8/duration = 1.0
+0:0/animation_frame_9/duration = 1.5
+0:0/0 = 0
+1:0/animation_columns = 10
+1:0/animation_separation = Vector2i(3, 0)
+1:0/animation_speed = 6.0
+1:0/animation_frame_0/duration = 3.0
+1:0/animation_frame_1/duration = 1.0
+1:0/animation_frame_2/duration = 0.5
+1:0/animation_frame_3/duration = 1.0
+1:0/animation_frame_4/duration = 1.5
+1:0/animation_frame_5/duration = 3.0
+1:0/animation_frame_6/duration = 1.0
+1:0/animation_frame_7/duration = 0.5
+1:0/animation_frame_8/duration = 1.0
+1:0/animation_frame_9/duration = 1.5
+1:0/0 = 0
+2:0/animation_columns = 10
+2:0/animation_separation = Vector2i(3, 0)
+2:0/animation_speed = 6.0
+2:0/animation_frame_0/duration = 3.0
+2:0/animation_frame_1/duration = 1.0
+2:0/animation_frame_2/duration = 0.5
+2:0/animation_frame_3/duration = 1.0
+2:0/animation_frame_4/duration = 1.5
+2:0/animation_frame_5/duration = 3.0
+2:0/animation_frame_6/duration = 1.0
+2:0/animation_frame_7/duration = 0.5
+2:0/animation_frame_8/duration = 1.0
+2:0/animation_frame_9/duration = 1.5
+2:0/0 = 0
+3:0/animation_columns = 10
+3:0/animation_separation = Vector2i(3, 0)
+3:0/animation_speed = 6.0
+3:0/animation_frame_0/duration = 3.0
+3:0/animation_frame_1/duration = 1.0
+3:0/animation_frame_2/duration = 0.5
+3:0/animation_frame_3/duration = 1.0
+3:0/animation_frame_4/duration = 1.5
+3:0/animation_frame_5/duration = 3.0
+3:0/animation_frame_6/duration = 1.0
+3:0/animation_frame_7/duration = 0.5
+3:0/animation_frame_8/duration = 1.0
+3:0/animation_frame_9/duration = 1.5
+3:0/0 = 0
+0:1/animation_columns = 10
+0:1/animation_separation = Vector2i(3, 0)
+0:1/animation_speed = 6.0
+0:1/animation_frame_0/duration = 3.0
+0:1/animation_frame_1/duration = 1.0
+0:1/animation_frame_2/duration = 0.5
+0:1/animation_frame_3/duration = 1.0
+0:1/animation_frame_4/duration = 1.5
+0:1/animation_frame_5/duration = 3.0
+0:1/animation_frame_6/duration = 1.0
+0:1/animation_frame_7/duration = 0.5
+0:1/animation_frame_8/duration = 1.0
+0:1/animation_frame_9/duration = 1.5
+0:1/0 = 0
+1:1/animation_columns = 10
+1:1/animation_separation = Vector2i(3, 0)
+1:1/animation_speed = 6.0
+1:1/animation_frame_0/duration = 3.0
+1:1/animation_frame_1/duration = 1.0
+1:1/animation_frame_2/duration = 0.5
+1:1/animation_frame_3/duration = 1.0
+1:1/animation_frame_4/duration = 1.5
+1:1/animation_frame_5/duration = 3.0
+1:1/animation_frame_6/duration = 1.0
+1:1/animation_frame_7/duration = 0.5
+1:1/animation_frame_8/duration = 1.0
+1:1/animation_frame_9/duration = 1.5
+1:1/0 = 0
+2:1/animation_columns = 10
+2:1/animation_separation = Vector2i(3, 0)
+2:1/animation_speed = 6.0
+2:1/animation_frame_0/duration = 3.0
+2:1/animation_frame_1/duration = 1.0
+2:1/animation_frame_2/duration = 0.5
+2:1/animation_frame_3/duration = 1.0
+2:1/animation_frame_4/duration = 1.5
+2:1/animation_frame_5/duration = 3.0
+2:1/animation_frame_6/duration = 1.0
+2:1/animation_frame_7/duration = 0.5
+2:1/animation_frame_8/duration = 1.0
+2:1/animation_frame_9/duration = 1.5
+2:1/0 = 0
+3:1/animation_columns = 10
+3:1/animation_separation = Vector2i(3, 0)
+3:1/animation_speed = 6.0
+3:1/animation_frame_0/duration = 3.0
+3:1/animation_frame_1/duration = 1.0
+3:1/animation_frame_2/duration = 0.5
+3:1/animation_frame_3/duration = 1.0
+3:1/animation_frame_4/duration = 1.5
+3:1/animation_frame_5/duration = 3.0
+3:1/animation_frame_6/duration = 1.0
+3:1/animation_frame_7/duration = 0.5
+3:1/animation_frame_8/duration = 1.0
+3:1/animation_frame_9/duration = 1.5
+3:1/0 = 0
+0:2/animation_columns = 10
+0:2/animation_separation = Vector2i(3, 0)
+0:2/animation_speed = 6.0
+0:2/animation_frame_0/duration = 3.0
+0:2/animation_frame_1/duration = 1.0
+0:2/animation_frame_2/duration = 0.5
+0:2/animation_frame_3/duration = 1.0
+0:2/animation_frame_4/duration = 1.5
+0:2/animation_frame_5/duration = 3.0
+0:2/animation_frame_6/duration = 1.0
+0:2/animation_frame_7/duration = 0.5
+0:2/animation_frame_8/duration = 1.0
+0:2/animation_frame_9/duration = 1.5
+0:2/0 = 0
+1:2/animation_columns = 10
+1:2/animation_separation = Vector2i(3, 0)
+1:2/animation_speed = 6.0
+1:2/animation_frame_0/duration = 3.0
+1:2/animation_frame_1/duration = 1.0
+1:2/animation_frame_2/duration = 0.5
+1:2/animation_frame_3/duration = 1.0
+1:2/animation_frame_4/duration = 1.5
+1:2/animation_frame_5/duration = 3.0
+1:2/animation_frame_6/duration = 1.0
+1:2/animation_frame_7/duration = 0.5
+1:2/animation_frame_8/duration = 1.0
+1:2/animation_frame_9/duration = 1.5
+1:2/0 = 0
+2:2/animation_columns = 10
+2:2/animation_separation = Vector2i(3, 0)
+2:2/animation_speed = 6.0
+2:2/animation_frame_0/duration = 3.0
+2:2/animation_frame_1/duration = 1.0
+2:2/animation_frame_2/duration = 0.5
+2:2/animation_frame_3/duration = 1.0
+2:2/animation_frame_4/duration = 1.5
+2:2/animation_frame_5/duration = 3.0
+2:2/animation_frame_6/duration = 1.0
+2:2/animation_frame_7/duration = 0.5
+2:2/animation_frame_8/duration = 1.0
+2:2/animation_frame_9/duration = 1.5
+2:2/0 = 0
+3:2/animation_columns = 10
+3:2/animation_separation = Vector2i(3, 0)
+3:2/animation_speed = 6.0
+3:2/animation_frame_0/duration = 3.0
+3:2/animation_frame_1/duration = 1.0
+3:2/animation_frame_2/duration = 0.5
+3:2/animation_frame_3/duration = 1.0
+3:2/animation_frame_4/duration = 1.5
+3:2/animation_frame_5/duration = 3.0
+3:2/animation_frame_6/duration = 1.0
+3:2/animation_frame_7/duration = 0.5
+3:2/animation_frame_8/duration = 1.0
+3:2/animation_frame_9/duration = 1.5
+3:2/0 = 0
+1:3/animation_columns = 10
+1:3/animation_separation = Vector2i(3, 0)
+1:3/animation_speed = 6.0
+1:3/animation_frame_0/duration = 3.0
+1:3/animation_frame_1/duration = 1.0
+1:3/animation_frame_2/duration = 0.5
+1:3/animation_frame_3/duration = 1.0
+1:3/animation_frame_4/duration = 1.5
+1:3/animation_frame_5/duration = 3.0
+1:3/animation_frame_6/duration = 1.0
+1:3/animation_frame_7/duration = 0.5
+1:3/animation_frame_8/duration = 1.0
+1:3/animation_frame_9/duration = 1.5
+1:3/0 = 0
+2:3/animation_columns = 10
+2:3/animation_separation = Vector2i(3, 0)
+2:3/animation_speed = 6.0
+2:3/animation_frame_0/duration = 3.0
+2:3/animation_frame_1/duration = 1.0
+2:3/animation_frame_2/duration = 0.5
+2:3/animation_frame_3/duration = 1.0
+2:3/animation_frame_4/duration = 1.5
+2:3/animation_frame_5/duration = 3.0
+2:3/animation_frame_6/duration = 1.0
+2:3/animation_frame_7/duration = 0.5
+2:3/animation_frame_8/duration = 1.0
+2:3/animation_frame_9/duration = 1.5
+2:3/0 = 0
+3:3/animation_columns = 10
+3:3/animation_separation = Vector2i(3, 0)
+3:3/animation_speed = 6.0
+3:3/animation_frame_0/duration = 3.0
+3:3/animation_frame_1/duration = 1.0
+3:3/animation_frame_2/duration = 0.5
+3:3/animation_frame_3/duration = 1.0
+3:3/animation_frame_4/duration = 1.5
+3:3/animation_frame_5/duration = 3.0
+3:3/animation_frame_6/duration = 1.0
+3:3/animation_frame_7/duration = 0.5
+3:3/animation_frame_8/duration = 1.0
+3:3/animation_frame_9/duration = 1.5
+3:3/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_genbj"]
+tile_size = Vector2i(32, 32)
+sources/0 = SubResource("TileSetAtlasSource_bh2pe")
+sources/1 = SubResource("TileSetAtlasSource_lhpyp")
+sources/2 = SubResource("TileSetAtlasSource_go53t")
+sources/3 = SubResource("TileSetAtlasSource_sfm14")
+sources/4 = SubResource("TileSetAtlasSource_bank")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_kafol"]
+shader = ExtResource("6_q5n77")
+shader_parameter/terrain_texture = ExtResource("9_kafol")
+shader_parameter/texture_scale = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_540qu"]
+shader = ExtResource("6_q5n77")
+shader_parameter/terrain_texture = ExtResource("9_2gayb")
+shader_parameter/texture_scale = 1.0
+
+[node name="DualGrid" type="Node2D" unique_id=801915272]
+script = ExtResource("1_unybh")
+
+[node name="DayNightCycle" parent="." unique_id=1289679065 instance=ExtResource("9_day_night")]
+
+[node name="WindController" parent="." unique_id=1785653317 instance=ExtResource("10_wind")]
+wind_strength = 0.07
+wind_direction = 95.0
+wind_speed = 0.04
+wind_noise_scale = 0.0001
+
+[node name="GridContainer" type="Node2D" parent="." unique_id=898845031]
+
+[node name="WorldGrid" type="TileMapLayer" parent="GridContainer" unique_id=2142992102]
+tile_map_data = PackedByteArray("AAAAAAAAAAACAAAAAAABAAAAAAACAAAAAAABAAEAAAACAAAAAAAAAAEAAAACAAAAAAACAAEAAAACAAAAAAACAAIAAAACAAAAAAABAAIAAAACAAAAAAACAAAAAAACAAAAAAADAAAAAAACAAAAAAADAAEAAAACAAAAAAADAAIAAAACAAAAAAADAAMAAAACAAAAAAACAAMAAAACAAAAAAABAAMAAAACAAAAAAAAAAMAAAACAAAAAAAAAAIAAAACAAAAAAAAAAQAAAACAAAAAAABAAQAAAACAAAAAAACAAQAAAACAAAAAAADAAQAAAACAAAAAAAEAAQAAAACAAAAAAAFAAQAAAAAAAAAAAAFAAMAAAACAAAAAAAFAAIAAAACAAAAAAAFAAEAAAACAAAAAAAFAAAAAAACAAAAAAAEAAAAAAACAAAAAAAEAAEAAAACAAAAAAAEAAIAAAACAAAAAAAEAAMAAAACAAAAAAAAAAUAAAACAAAAAAABAAUAAAACAAAAAAACAAUAAAACAAAAAAADAAUAAAACAAAAAAAEAAUAAAACAAAAAAAFAAUAAAAAAAAAAAAGAAUAAAAAAAAAAAAGAAQAAAAAAAAAAAAGAAMAAAACAAAAAAAGAAIAAAACAAAAAAAGAAEAAAACAAAAAAAGAAAAAAACAAAAAAAHAAAAAAACAAAAAAAHAAEAAAACAAAAAAAHAAIAAAACAAAAAAAHAAMAAAACAAAAAAAHAAQAAAAAAAAAAAAHAAUAAAAAAAAAAAAHAAYAAAAAAAAAAAAGAAYAAAAAAAAAAAAFAAYAAAAAAAAAAAAEAAYAAAACAAAAAAADAAYAAAACAAAAAAACAAYAAAACAAAAAAABAAYAAAACAAAAAAAAAAYAAAACAAAAAAAIAAMAAAACAAAAAAAIAAIAAAACAAAAAAAIAAQAAAAAAAAAAAAIAAAAAAACAAAAAAAJAAAAAAACAAAAAAAJAAEAAAACAAAAAAAJAAIAAAACAAAAAAAJAAMAAAACAAAAAAAJAAQAAAAAAAAAAAAJAAUAAAAAAAAAAAAJAAYAAAAAAAAAAAAIAAYAAAAAAAAAAAAIAAUAAAAAAAAAAAAIAAEAAAACAAAAAAAKAAAAAAACAAAAAAAKAAEAAAACAAAAAAAKAAIAAAAAAAAAAAAKAAMAAAAAAAAAAAAKAAQAAAAAAAAAAAAKAAUAAAAAAAAAAAAKAAYAAAAAAAAAAAACAAcAAAACAAAAAAADAAcAAAACAAAAAAAEAAcAAAACAAAAAAAFAAcAAAAAAAAAAAAGAAcAAAAAAAAAAAAHAAcAAAAAAAAAAAAIAAcAAAAAAAAAAAAAAAcAAAACAAAAAAAAAAgAAAACAAAAAAAAAAkAAAACAAAAAAAAAAoAAAACAAAAAAAAAAsAAAACAAAAAAAAAAwAAAACAAAAAAAAAA0AAAACAAAAAAAAAA4AAAACAAAAAAAAAA8AAAACAAAAAAAAABAAAAACAAAAAAAAABEAAAACAAAAAAAAABIAAAACAAAAAAAAABMAAAACAAAAAAAAABQAAAACAAAAAAABAAcAAAACAAAAAAABAAgAAAACAAAAAAABAAkAAAACAAAAAAABAAoAAAACAAAAAAABAAsAAAACAAAAAAABAAwAAAACAAAAAAABAA0AAAACAAAAAAABAA4AAAACAAAAAAABAA8AAAACAAAAAAABABAAAAACAAAAAAABABEAAAACAAAAAAABABIAAAACAAAAAAABABMAAAACAAAAAAABABQAAAACAAAAAAACAAgAAAACAAAAAAACAAkAAAACAAAAAAACAAoAAAACAAAAAAACAAsAAAACAAAAAAACAAwAAAACAAAAAAACAA0AAAACAAAAAAACAA4AAAACAAAAAAACAA8AAAACAAAAAAACABAAAAACAAAAAAACABEAAAACAAAAAAACABIAAAACAAAAAAACABMAAAACAAAAAAACABQAAAACAAAAAAADAAgAAAACAAAAAAADAAkAAAACAAAAAAADAAoAAAACAAAAAAADAAsAAAACAAAAAAADAAwAAAACAAAAAAADAA0AAAACAAAAAAADAA4AAAACAAAAAAADAA8AAAACAAAAAAADABAAAAACAAAAAAADABEAAAACAAAAAAADABIAAAACAAAAAAADABMAAAACAAAAAAADABQAAAACAAAAAAAEAAgAAAACAAAAAAAEAAkAAAACAAAAAAAEAAoAAAACAAAAAAAEAAsAAAACAAAAAAAEAAwAAAACAAAAAAAEAA0AAAACAAAAAAAEAA4AAAACAAAAAAAEAA8AAAACAAAAAAAEABAAAAACAAAAAAAEABEAAAACAAAAAAAEABIAAAACAAAAAAAEABMAAAACAAAAAAAEABQAAAACAAAAAAAFAAgAAAAAAAAAAAAFAAkAAAAAAAAAAAAFAAoAAAAAAAAAAAAFAAsAAAAAAAAAAAAFAAwAAAAAAAAAAAAFAA0AAAAAAAAAAAAFAA4AAAAAAAAAAAAFAA8AAAAAAAAAAAAFABAAAAAAAAAAAAAFABEAAAAAAAAAAAAFABIAAAAAAAAAAAAFABMAAAAAAAAAAAAFABQAAAACAAAAAAAGAAgAAAAAAAAAAAAGAAkAAAAAAAAAAAAGAAoAAAAAAAAAAAAGAAsAAAAAAAAAAAAGAAwAAAAAAAAAAAAGAA0AAAAAAAAAAAAGAA4AAAAAAAAAAAAGAA8AAAAAAAAAAAAGABAAAAAAAAAAAAAGABEAAAAAAAAAAAAGABIAAAAAAAAAAAAGABMAAAAAAAAAAAAGABQAAAACAAAAAAAHAAgAAAAAAAAAAAAHAAkAAAAAAAAAAAAHAAoAAAAAAAAAAAAHAAsAAAAAAAAAAAAHAAwAAAAAAAAAAAAHAA0AAAAAAAAAAAAHAA4AAAAAAAAAAAAHAA8AAAAAAAAAAAAHABAAAAAAAAAAAAAHABEAAAAAAAAAAAAHABIAAAAAAAAAAAAHABMAAAAAAAAAAAAHABQAAAACAAAAAAAIAAgAAAAAAAAAAAAIAAkAAAAAAAAAAAAIAAoAAAAAAAAAAAAIAAsAAAAAAAAAAAAIAAwAAAAAAAAAAAAIAA0AAAAAAAAAAAAIAA4AAAAAAAAAAAAIAA8AAAAAAAAAAAAIABAAAAAAAAAAAAAIABEAAAAAAAAAAAAIABIAAAAAAAAAAAAIABMAAAAAAAAAAAAIABQAAAACAAAAAAAJAAcAAAAAAAAAAAAJAAgAAAAAAAAAAAAJAAkAAAAAAAAAAAAJAAoAAAAAAAAAAAAJAAsAAAAAAAAAAAAJAAwAAAAAAAAAAAAJAA0AAAAAAAAAAAAJAA4AAAAAAAAAAAAJAA8AAAAAAAAAAAAJABAAAAAAAAAAAAAJABEAAAAAAAAAAAAJABIAAAAAAAAAAAAJABMAAAAAAAAAAAAJABQAAAACAAAAAAAKAAcAAAAAAAAAAAAKAAgAAAAAAAAAAAAKAAkAAAAAAAAAAAAKAAoAAAAAAAAAAAAKAAsAAAAAAAAAAAAKAAwAAAAAAAAAAAAKAA0AAAAAAAAAAAAKAA4AAAAAAAAAAAAKAA8AAAAAAAAAAAAKABAAAAAAAAAAAAAKABEAAAAAAAAAAAAKABIAAAAAAAAAAAAKABMAAAAAAAAAAAAKABQAAAACAAAAAAALAAcAAAAAAAAAAAALAAgAAAAAAAAAAAALAAkAAAAAAAAAAAALAAoAAAAAAAAAAAALAAsAAAAAAAAAAAALAAwAAAAAAAAAAAALAA0AAAAAAAAAAAALAA4AAAAAAAAAAAALAA8AAAAAAAAAAAALABAAAAAAAAAAAAALABEAAAAAAAAAAAALABIAAAAAAAAAAAALABMAAAAAAAAAAAALABQAAAACAAAAAAAMAAcAAAAAAAAAAAAMAAgAAAAAAAAAAAAMAAkAAAAAAAAAAAAMAAoAAAAAAAAAAAAMAAsAAAAAAAAAAAAMAAwAAAAAAAAAAAAMAA0AAAAAAAAAAAAMAA4AAAAAAAAAAAAMAA8AAAAAAAAAAAAMABAAAAAAAAAAAAAMABEAAAAAAAAAAAAMABIAAAAAAAAAAAAMABMAAAAAAAAAAAAMABQAAAACAAAAAAANAAcAAAAAAAAAAAANAAgAAAAAAAAAAAANAAkAAAAAAAAAAAANAAoAAAAAAAAAAAANAAsAAAAAAAAAAAANAAwAAAAAAAAAAAANAA0AAAAAAAAAAAANAA4AAAAAAAAAAAANAA8AAAAAAAAAAAANABAAAAAAAAAAAAANABEAAAAAAAAAAAANABIAAAAAAAAAAAANABMAAAAAAAAAAAANABQAAAACAAAAAAAOAAcAAAAAAAAAAAAOAAgAAAAAAAAAAAAOAAkAAAAAAAAAAAAOAAoAAAAAAAAAAAAOAAsAAAAAAAAAAAAOAAwAAAAAAAAAAAAOAA0AAAAAAAAAAAAOAA4AAAAAAAAAAAAOAA8AAAAAAAAAAAAOABAAAAAAAAAAAAAOABEAAAAAAAAAAAAOABIAAAAAAAAAAAAOABMAAAAAAAAAAAAOABQAAAACAAAAAAAPAAcAAAAAAAAAAAAPAAgAAAAAAAAAAAAPAAkAAAAAAAAAAAAPAAoAAAAAAAAAAAAPAAsAAAAAAAAAAAAPAAwAAAAAAAAAAAAPAA0AAAAAAAAAAAAPAA4AAAAAAAAAAAAPAA8AAAAAAAAAAAAPABAAAAAAAAAAAAAPABEAAAAAAAAAAAAPABIAAAAAAAAAAAAPABMAAAAAAAAAAAAPABQAAAACAAAAAAAQAAcAAAAAAAAAAAAQAAgAAAAAAAAAAAAQAAkAAAAAAAAAAAAQAAoAAAACAAAAAAAQAAsAAAACAAAAAAAQAAwAAAACAAAAAAAQAA0AAAACAAAAAAAQAA4AAAAAAAAAAAAQAA8AAAAAAAAAAAAQABAAAAAAAAAAAAAQABEAAAAAAAAAAAAQABIAAAAAAAAAAAAQABMAAAAAAAAAAAAQABQAAAACAAAAAAARAAcAAAAAAAAAAAARAAgAAAAAAAAAAAARAAkAAAAAAAAAAAARAAoAAAACAAAAAAARAAsAAAACAAAAAAARAAwAAAACAAAAAAARAA0AAAACAAAAAAARAA4AAAAAAAAAAAARAA8AAAAAAAAAAAARABAAAAAAAAAAAAARABEAAAAAAAAAAAARABIAAAAAAAAAAAARABMAAAAAAAAAAAARABQAAAACAAAAAAASAAcAAAAAAAAAAAASAAgAAAAAAAAAAAASAAkAAAAAAAAAAAASAAoAAAACAAAAAAASAAsAAAACAAAAAAASAAwAAAACAAAAAAASAA0AAAACAAAAAAASAA4AAAAAAAAAAAASAA8AAAAAAAAAAAASABAAAAAAAAAAAAASABEAAAAAAAAAAAASABIAAAAAAAAAAAASABMAAAAAAAAAAAASABQAAAACAAAAAAATAAcAAAAAAAAAAAATAAgAAAAAAAAAAAATAAkAAAAAAAAAAAATAAoAAAACAAAAAAATAAsAAAACAAAAAAATAAwAAAACAAAAAAATAA0AAAACAAAAAAATAA4AAAAAAAAAAAATAA8AAAAAAAAAAAATABAAAAAAAAAAAAATABEAAAAAAAAAAAATABIAAAAAAAAAAAATABMAAAAAAAAAAAATABQAAAACAAAAAAAUAAcAAAAAAAAAAAAUAAgAAAAAAAAAAAAUAAkAAAAAAAAAAAAUAAoAAAACAAAAAAAUAAsAAAACAAAAAAAUAAwAAAACAAAAAAAUAA0AAAACAAAAAAAUAA4AAAAAAAAAAAAUAA8AAAAAAAAAAAAUABAAAAAAAAAAAAAUABEAAAAAAAAAAAAUABIAAAAAAAAAAAAUABMAAAAAAAAAAAAUABQAAAACAAAAAAAVAAcAAAAAAAAAAAAVAAgAAAAAAAAAAAAVAAkAAAAAAAAAAAAVAAoAAAAAAAAAAAAVAAsAAAAAAAAAAAAVAAwAAAAAAAAAAAAVAA0AAAAAAAAAAAAVAA4AAAAAAAAAAAAVAA8AAAAAAAAAAAAVABAAAAAAAAAAAAAVABEAAAAAAAAAAAAVABIAAAAAAAAAAAAVABMAAAAAAAAAAAAVABQAAAACAAAAAAAWAAcAAAAAAAAAAAAWAAgAAAAAAAAAAAAWAAkAAAAAAAAAAAAWAAoAAAAAAAAAAAAWAAsAAAAAAAAAAAAWAA0AAAAAAAAAAAAWAA4AAAAAAAAAAAAWAA8AAAAAAAAAAAAWABAAAAAAAAAAAAAWABEAAAAAAAAAAAAWABIAAAAAAAAAAAAWABMAAAAAAAAAAAAWABQAAAACAAAAAAAXAAcAAAAAAAAAAAAXAAgAAAAAAAAAAAAXAAkAAAAAAAAAAAAXAAoAAAAAAAAAAAAXAAsAAAAAAAAAAAAXAAwAAAAAAAAAAAAXAA0AAAAAAAAAAAAXAA4AAAAAAAAAAAAXAA8AAAAAAAAAAAAXABAAAAAAAAAAAAAXABEAAAAAAAAAAAAXABIAAAAAAAAAAAAXABMAAAAAAAAAAAAXABQAAAACAAAAAAAYAAcAAAAAAAAAAAAYAAgAAAAAAAAAAAAYAAkAAAAAAAAAAAAYAAoAAAAAAAAAAAAYAAsAAAAAAAAAAAAYAAwAAAAAAAAAAAAYAA0AAAAAAAAAAAAYAA4AAAAAAAAAAAAYAA8AAAAAAAAAAAAYABAAAAAAAAAAAAAYABEAAAAAAAAAAAAYABIAAAAAAAAAAAAYABMAAAAAAAAAAAAYABQAAAACAAAAAAAZAAcAAAAAAAEAAAAZAAgAAAAAAAEAAAAZAAkAAAAAAAEAAAAZAAoAAAAAAAAAAAAZAAsAAAAAAAAAAAAZAAwAAAAAAAAAAAAZAA0AAAAAAAAAAAAZAA4AAAAAAAAAAAAZAA8AAAAAAAAAAAAZABAAAAAAAAAAAAAZABEAAAAAAAAAAAAZABIAAAAAAAAAAAAZABMAAAAAAAAAAAAZABQAAAACAAAAAAAaAAcAAAAAAAEAAAAaAAgAAAAAAAEAAAAaAAkAAAAAAAEAAAAaAAoAAAAAAAAAAAAaAAsAAAAAAAAAAAAaAAwAAAAAAAAAAAAaAA0AAAAAAAAAAAAaAA4AAAAAAAAAAAAaAA8AAAAAAAAAAAAaABAAAAAAAAAAAAAaABEAAAAAAAAAAAAaABIAAAAAAAAAAAAaABMAAAAAAAAAAAAaABQAAAACAAAAAAAbAAcAAAABAAAAAAAbAAgAAAABAAAAAAAbAAkAAAAAAAAAAAAbAAoAAAAAAAAAAAAbAAsAAAAAAAAAAAAbAAwAAAAAAAAAAAAbAA0AAAAAAAAAAAAbAA4AAAAAAAAAAAAbAA8AAAAAAAAAAAAbABAAAAAAAAAAAAAbABEAAAAAAAAAAAAbABIAAAAAAAAAAAAbABMAAAAAAAAAAAAbABQAAAACAAAAAAAcAAcAAAABAAAAAAAcAAgAAAABAAAAAAAcAAkAAAAAAAAAAAAcAAoAAAAAAAAAAAAcAAsAAAAAAAAAAAAcAAwAAAAAAAAAAAAcAA0AAAAAAAAAAAAcAA4AAAAAAAAAAAAcAA8AAAAAAAAAAAAcABAAAAAAAAAAAAAcABEAAAAAAAAAAAAcABIAAAAAAAAAAAAcABMAAAAAAAAAAAAcABQAAAACAAAAAAAdAAcAAAABAAAAAAAdAAgAAAABAAAAAAAdAAkAAAAAAAAAAAAdAAoAAAAAAAAAAAAdAAsAAAAAAAAAAAAdAAwAAAAAAAAAAAAdAA0AAAAAAAAAAAAdAA4AAAAAAAAAAAAdAA8AAAAAAAAAAAAdABAAAAAAAAAAAAAdABEAAAAAAAAAAAAdABIAAAAAAAAAAAAdABMAAAAAAAAAAAAdABQAAAACAAAAAAAeAAcAAAABAAAAAAAeAAgAAAABAAAAAAAeAAkAAAAAAAAAAAAeAAoAAAAAAAAAAAAeAAsAAAAAAAAAAAAeAAwAAAAAAAAAAAAeAA0AAAAAAAAAAAAeAA4AAAAAAAAAAAAeAA8AAAAAAAAAAAAeABAAAAAAAAAAAAAeABEAAAAAAAAAAAAeABIAAAAAAAAAAAAeABMAAAAAAAAAAAAeABQAAAACAAAAAAAfAAcAAAAAAAAAAAAfAAgAAAAAAAAAAAAfAAkAAAAAAAAAAAAfAAoAAAAAAAAAAAAfAAsAAAAAAAAAAAAfAAwAAAAAAAAAAAAfAA0AAAAAAAAAAAAfAA4AAAAAAAAAAAAfAA8AAAAAAAAAAAAfABAAAAAAAAAAAAAfABEAAAAAAAAAAAAfABIAAAAAAAAAAAAfABMAAAAAAAAAAAAfABQAAAACAAAAAAAgAAcAAAAAAAAAAAAgAAgAAAAAAAAAAAAgAAkAAAAAAAAAAAAgAAoAAAAAAAAAAAAgAAsAAAAAAAAAAAAgAAwAAAAAAAAAAAAgAA0AAAAAAAAAAAAgAA4AAAAAAAAAAAAgAA8AAAAAAAAAAAAgABAAAAAAAAAAAAAgABEAAAAAAAAAAAAgABIAAAAAAAAAAAAgABMAAAAAAAAAAAAgABQAAAACAAAAAAAhAAcAAAACAAAAAAAhAAgAAAACAAAAAAAhAAkAAAACAAAAAAAhAAoAAAACAAAAAAAhAAsAAAACAAAAAAAhAAwAAAACAAAAAAAhAA0AAAACAAAAAAAhAA4AAAACAAAAAAAhAA8AAAACAAAAAAAhABAAAAACAAAAAAAhABEAAAACAAAAAAAhABIAAAACAAAAAAAhABMAAAACAAAAAAAhABQAAAACAAAAAAAiAAcAAAACAAAAAAAiAAgAAAACAAAAAAAiAAkAAAACAAAAAAAiAAoAAAACAAAAAAAiAAsAAAACAAAAAAAiAAwAAAACAAAAAAAiAA0AAAACAAAAAAAiAA4AAAACAAAAAAAiAA8AAAACAAAAAAAiABAAAAACAAAAAAAiABEAAAACAAAAAAAiABIAAAACAAAAAAAiABMAAAACAAAAAAAiABQAAAACAAAAAAAAABUAAAACAAAAAAAAABYAAAACAAAAAAAAABcAAAACAAAAAAABABUAAAACAAAAAAABABYAAAACAAAAAAABABcAAAACAAAAAAACABUAAAACAAAAAAACABYAAAACAAAAAAACABcAAAACAAAAAAADABUAAAACAAAAAAADABYAAAACAAAAAAADABcAAAACAAAAAAAEABUAAAACAAAAAAAEABYAAAACAAAAAAAEABcAAAACAAAAAAAFABUAAAACAAAAAAAFABYAAAACAAAAAAAFABcAAAACAAAAAAAGABUAAAACAAAAAAAGABYAAAACAAAAAAAGABcAAAACAAAAAAAHABUAAAACAAAAAAAHABYAAAACAAAAAAAHABcAAAACAAAAAAAIABUAAAACAAAAAAAIABYAAAACAAAAAAAIABcAAAACAAAAAAAJABUAAAACAAAAAAAJABYAAAACAAAAAAAJABcAAAACAAAAAAAKABUAAAACAAAAAAAKABYAAAACAAAAAAAKABcAAAACAAAAAAALAAAAAAACAAAAAAALAAEAAAACAAAAAAALAAIAAAAAAAAAAAALAAMAAAAAAAEAAAALAAQAAAAAAAEAAAALAAUAAAAAAAEAAAALAAYAAAAAAAEAAAALABUAAAACAAAAAAALABYAAAACAAAAAAALABcAAAACAAAAAAAMAAAAAAACAAAAAAAMAAEAAAACAAAAAAAMAAIAAAAAAAAAAAAMAAMAAAAAAAEAAAAMAAQAAAAAAAEAAAAMAAUAAAAAAAEAAAAMAAYAAAAAAAEAAAAMABUAAAACAAAAAAAMABYAAAACAAAAAAAMABcAAAACAAAAAAANAAAAAAACAAAAAAANAAEAAAACAAAAAAANAAIAAAAAAAAAAAANAAMAAAAAAAEAAAANAAQAAAAAAAEAAAANAAUAAAAAAAEAAAANAAYAAAAAAAEAAAANABUAAAACAAAAAAANABYAAAACAAAAAAANABcAAAACAAAAAAAOAAAAAAACAAAAAAAOAAEAAAACAAAAAAAOAAIAAAAAAAAAAAAOAAMAAAAAAAEAAAAOAAQAAAAAAAEAAAAOAAUAAAAAAAEAAAAOAAYAAAAAAAEAAAAOABUAAAACAAAAAAAOABYAAAACAAAAAAAOABcAAAACAAAAAAAPAAAAAAACAAAAAAAPAAEAAAACAAAAAAAPAAIAAAAAAAAAAAAPAAMAAAAAAAAAAAAPAAQAAAAAAAAAAAAPAAUAAAAAAAAAAAAPAAYAAAAAAAAAAAAPABUAAAACAAAAAAAPABYAAAACAAAAAAAPABcAAAACAAAAAAAQAAAAAAACAAAAAAAQAAEAAAACAAAAAAAQAAIAAAACAAAAAAAQAAMAAAACAAAAAAAQAAQAAAAAAAAAAAAQAAUAAAAAAAAAAAAQAAYAAAAAAAAAAAAQABUAAAACAAAAAAAQABYAAAACAAAAAAAQABcAAAACAAAAAAARAAAAAAACAAAAAAARAAEAAAACAAAAAAARAAIAAAACAAAAAAARAAMAAAACAAAAAAARAAQAAAAAAAAAAAARAAUAAAAAAAAAAAARAAYAAAAAAAAAAAARABUAAAACAAAAAAARABYAAAACAAAAAAARABcAAAACAAAAAAASAAAAAAACAAAAAAASAAEAAAACAAAAAAASAAIAAAACAAAAAAASAAMAAAACAAAAAAASAAQAAAAAAAAAAAASAAUAAAAAAAAAAAASAAYAAAAAAAAAAAASABUAAAACAAAAAAASABYAAAACAAAAAAASABcAAAACAAAAAAATAAAAAAACAAAAAAATAAEAAAACAAAAAAATAAIAAAACAAAAAAATAAMAAAACAAAAAAATAAQAAAAAAAAAAAATAAUAAAAAAAAAAAATAAYAAAAAAAAAAAATABUAAAACAAAAAAATABYAAAACAAAAAAATABcAAAACAAAAAAAUAAAAAAACAAAAAAAUAAEAAAACAAAAAAAUAAIAAAAAAAEAAAAUAAMAAAAAAAEAAAAUAAQAAAAAAAEAAAAUAAUAAAAAAAEAAAAUAAYAAAAAAAAAAAAUABUAAAACAAAAAAAUABYAAAACAAAAAAAUABcAAAACAAAAAAAVAAAAAAACAAAAAAAVAAEAAAACAAAAAAAVAAIAAAAAAAEAAAAVAAMAAAAAAAEAAAAVAAQAAAAAAAEAAAAVAAUAAAAAAAEAAAAVAAYAAAAAAAAAAAAVABUAAAACAAAAAAAVABYAAAACAAAAAAAVABcAAAACAAAAAAAWAAAAAAACAAAAAAAWAAEAAAACAAAAAAAWAAIAAAACAAAAAAAWAAMAAAACAAAAAAAWAAQAAAAAAAAAAAAWAAUAAAAAAAAAAAAWAAYAAAAAAAAAAAAWABUAAAACAAAAAAAWABYAAAACAAAAAAAWABcAAAACAAAAAAAXAAAAAAACAAAAAAAXAAEAAAACAAAAAAAXAAIAAAACAAAAAAAXAAMAAAACAAAAAAAXAAQAAAAAAAAAAAAXAAUAAAAAAAAAAAAXAAYAAAAAAAAAAAAXABUAAAACAAAAAAAXABYAAAACAAAAAAAXABcAAAACAAAAAAAYAAAAAAACAAAAAAAYAAEAAAACAAAAAAAYAAIAAAACAAAAAAAYAAMAAAACAAAAAAAYAAQAAAAAAAAAAAAYAAUAAAAAAAAAAAAYAAYAAAAAAAAAAAAYABUAAAACAAAAAAAYABYAAAACAAAAAAAYABcAAAACAAAAAAAZAAAAAAACAAAAAAAZAAEAAAACAAAAAAAZAAIAAAAAAAEAAAAZAAMAAAAAAAEAAAAZAAQAAAAAAAEAAAAZAAUAAAAAAAEAAAAZAAYAAAAAAAEAAAAZABUAAAACAAAAAAAZABYAAAACAAAAAAAZABcAAAACAAAAAAAaAAAAAAACAAAAAAAaAAEAAAACAAAAAAAaAAIAAAAAAAEAAAAaAAMAAAAAAAEAAAAaAAQAAAAAAAEAAAAaAAUAAAAAAAEAAAAaAAYAAAAAAAEAAAAaABUAAAACAAAAAAAaABYAAAACAAAAAAAaABcAAAACAAAAAAAbAAAAAAACAAAAAAAbAAEAAAACAAAAAAAbAAIAAAACAAAAAAAbAAMAAAABAAAAAAAbAAQAAAABAAAAAAAbAAUAAAABAAAAAAAbAAYAAAABAAAAAAAbABUAAAACAAAAAAAbABYAAAACAAAAAAAbABcAAAACAAAAAAAcAAAAAAACAAAAAAAcAAEAAAACAAAAAAAcAAIAAAACAAAAAAAcAAMAAAABAAAAAAAcAAQAAAABAAAAAAAcAAUAAAABAAAAAAAcAAYAAAABAAAAAAAcABUAAAACAAAAAAAcABYAAAACAAAAAAAcABcAAAACAAAAAAAdAAAAAAACAAAAAAAdAAEAAAACAAAAAAAdAAIAAAACAAAAAAAdAAMAAAABAAAAAAAdAAQAAAABAAAAAAAdAAUAAAABAAAAAAAdAAYAAAABAAAAAAAdABUAAAACAAAAAAAdABYAAAACAAAAAAAdABcAAAACAAAAAAAeAAAAAAACAAAAAAAeAAEAAAACAAAAAAAeAAIAAAACAAAAAAAeAAMAAAABAAAAAAAeAAQAAAABAAAAAAAeAAUAAAABAAAAAAAeAAYAAAABAAAAAAAeABUAAAACAAAAAAAeABYAAAACAAAAAAAeABcAAAACAAAAAAAfAAAAAAACAAAAAAAfAAEAAAACAAAAAAAfAAIAAAACAAAAAAAfAAMAAAACAAAAAAAfAAQAAAAAAAAAAAAfAAUAAAAAAAAAAAAfAAYAAAAAAAAAAAAfABUAAAACAAAAAAAfABYAAAACAAAAAAAfABcAAAACAAAAAAAgAAAAAAACAAAAAAAgAAEAAAACAAAAAAAgAAIAAAACAAAAAAAgAAMAAAACAAAAAAAgAAQAAAAAAAAAAAAgAAUAAAAAAAAAAAAgAAYAAAAAAAAAAAAgABUAAAACAAAAAAAgABYAAAACAAAAAAAgABcAAAACAAAAAAAhAAAAAAACAAAAAAAhAAEAAAACAAAAAAAhAAIAAAACAAAAAAAhAAMAAAACAAAAAAAhAAQAAAACAAAAAAAhAAUAAAACAAAAAAAhAAYAAAACAAAAAAAhABUAAAACAAAAAAAhABYAAAACAAAAAAAhABcAAAACAAAAAAAiAAAAAAACAAAAAAAiAAEAAAACAAAAAAAiAAIAAAACAAAAAAAiAAMAAAACAAAAAAAiAAQAAAACAAAAAAAiAAUAAAACAAAAAAAiAAYAAAACAAAAAAAiABUAAAACAAAAAAAiABYAAAACAAAAAAAiABcAAAACAAAAAAAjAAAAAAACAAAAAAAjAAEAAAACAAAAAAAjAAIAAAACAAAAAAAjAAMAAAACAAAAAAAjAAQAAAACAAAAAAAjAAUAAAACAAAAAAAjAAYAAAACAAAAAAAjAAcAAAACAAAAAAAjAAgAAAACAAAAAAAjAAkAAAACAAAAAAAjAAoAAAACAAAAAAAjAAsAAAACAAAAAAAjAAwAAAACAAAAAAAjAA0AAAACAAAAAAAjAA4AAAACAAAAAAAjAA8AAAACAAAAAAAjABAAAAACAAAAAAAjABEAAAACAAAAAAAjABIAAAACAAAAAAAjABMAAAACAAAAAAAjABQAAAACAAAAAAAjABUAAAACAAAAAAAjABYAAAACAAAAAAAjABcAAAACAAAAAAAkAAAAAAACAAAAAAAkAAEAAAACAAAAAAAkAAIAAAACAAAAAAAkAAMAAAACAAAAAAAkAAQAAAACAAAAAAAkAAUAAAACAAAAAAAkAAYAAAACAAAAAAAkAAcAAAACAAAAAAAkAAgAAAACAAAAAAAkAAkAAAACAAAAAAAkAAoAAAACAAAAAAAkAAsAAAACAAAAAAAkAAwAAAACAAAAAAAkAA0AAAACAAAAAAAkAA4AAAACAAAAAAAkAA8AAAACAAAAAAAkABAAAAACAAAAAAAkABEAAAACAAAAAAAkABIAAAACAAAAAAAkABMAAAACAAAAAAAkABQAAAACAAAAAAAkABUAAAACAAAAAAAkABYAAAACAAAAAAAkABcAAAACAAAAAAAlAAAAAAACAAAAAAAlAAEAAAACAAAAAAAlAAIAAAACAAAAAAAlAAMAAAACAAAAAAAlAAQAAAACAAAAAAAlAAUAAAACAAAAAAAlAAYAAAACAAAAAAAlAAcAAAACAAAAAAAlAAgAAAACAAAAAAAlAAkAAAACAAAAAAAlAAoAAAACAAAAAAAlAAsAAAACAAAAAAAlAAwAAAACAAAAAAAlAA0AAAACAAAAAAAlAA4AAAACAAAAAAAlAA8AAAACAAAAAAAlABAAAAACAAAAAAAlABEAAAACAAAAAAAlABIAAAACAAAAAAAlABMAAAACAAAAAAAlABQAAAACAAAAAAAlABUAAAACAAAAAAAlABYAAAACAAAAAAAlABcAAAACAAAAAAAmAAAAAAACAAAAAAAmAAEAAAACAAAAAAAmAAIAAAACAAAAAAAmAAMAAAACAAAAAAAmAAQAAAACAAAAAAAmAAUAAAACAAAAAAAmAAYAAAACAAAAAAAmAAcAAAACAAAAAAAmAAgAAAACAAAAAAAmAAkAAAACAAAAAAAmAAoAAAACAAAAAAAmAAsAAAACAAAAAAAmAAwAAAACAAAAAAAmAA0AAAACAAAAAAAmAA4AAAACAAAAAAAmAA8AAAACAAAAAAAmABAAAAACAAAAAAAmABEAAAACAAAAAAAmABIAAAACAAAAAAAmABMAAAACAAAAAAAmABQAAAACAAAAAAAmABUAAAACAAAAAAAmABYAAAACAAAAAAAmABcAAAACAAAAAAAnAAAAAAACAAAAAAAnAAEAAAACAAAAAAAnAAIAAAACAAAAAAAnAAMAAAACAAAAAAAnAAQAAAACAAAAAAAnAAUAAAACAAAAAAAnAAYAAAACAAAAAAAnAAcAAAACAAAAAAAnAAgAAAACAAAAAAAnAAkAAAACAAAAAAAnAAoAAAACAAAAAAAnAAsAAAACAAAAAAAnAAwAAAACAAAAAAAnAA0AAAACAAAAAAAnAA4AAAACAAAAAAAnAA8AAAACAAAAAAAnABAAAAACAAAAAAAnABEAAAACAAAAAAAnABIAAAACAAAAAAAnABMAAAACAAAAAAAnABQAAAACAAAAAAAnABUAAAACAAAAAAAnABYAAAACAAAAAAAnABcAAAACAAAAAAAWAAwAAAAAAAAAAAA=")
+tile_set = SubResource("TileSet_h0g25")
+
+[node name="DisplayDirt" type="TileMapLayer" parent="GridContainer" unique_id=1125401306]
+material = SubResource("ShaderMaterial_4nadb")
+position = Vector2(16, 16)
+tile_set = SubResource("TileSet_genbj")
+
+[node name="DisplaySand" type="TileMapLayer" parent="GridContainer" unique_id=1056388586]
+z_index = 1
+material = SubResource("ShaderMaterial_kafol")
+position = Vector2(16, 16)
+tile_set = SubResource("TileSet_genbj")
+
+[node name="DisplayGras" type="TileMapLayer" parent="GridContainer" unique_id=754543626]
+z_index = 2
+material = SubResource("ShaderMaterial_540qu")
+position = Vector2(16, 16)
+tile_set = SubResource("TileSet_genbj")
+
+[node name="DisplayWaterBank" type="TileMapLayer" parent="GridContainer"]
+z_index = 3
+texture_filter = 1
+material = ExtResource("14_shore_bank")
+position = Vector2(16, 16)
+tile_set = SubResource("TileSet_genbj")
+
+[node name="DisplayRiverbed" type="TileMapLayer" parent="GridContainer"]
+z_index = 3
+texture_filter = 1
+material = ExtResource("13_riverbed")
+position = Vector2(16, 16)
+tile_set = SubResource("TileSet_genbj")
+
+[node name="DisplayWater" type="TileMapLayer" parent="GridContainer" unique_id=361752230]
+z_index = 4
+texture_filter = 1
+material = ExtResource("11_water_material")
+position = Vector2(16, 16)
+tile_set = SubResource("TileSet_genbj")
+
+[node name="ObjectContainer" type="Node2D" parent="." unique_id=544856105]
+z_index = 10
+y_sort_enabled = true
+
+[node name="Tree" parent="ObjectContainer" unique_id=2140803042 instance=ExtResource("8_b0u5v")]
+position = Vector2(375, 410)
+
+[node name="Tree2" parent="ObjectContainer" unique_id=792382095 instance=ExtResource("8_b0u5v")]
+position = Vector2(515, 552)
+
+[node name="Tree3" parent="ObjectContainer" unique_id=389828727 instance=ExtResource("8_b0u5v")]
+position = Vector2(636, 351)
+
+[node name="Tree4" parent="ObjectContainer" unique_id=1546156130 instance=ExtResource("8_b0u5v")]
+position = Vector2(836, 494)
+
+[node name="Tree5" parent="ObjectContainer" unique_id=1804359558 instance=ExtResource("8_b0u5v")]
+position = Vector2(510, 605)
+
+[node name="Tree6" parent="ObjectContainer" unique_id=778915813 instance=ExtResource("8_b0u5v")]
+position = Vector2(265, 510)
+
+[node name="Tree7" parent="ObjectContainer" unique_id=392204742 instance=ExtResource("8_b0u5v")]
+position = Vector2(393, 475)
