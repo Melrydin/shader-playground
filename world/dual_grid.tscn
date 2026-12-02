@@ -14,11 +14,9 @@
 [ext_resource type="Texture2D" uid="uid://dgw4g375eg41x" path="res://water/textures/water_shore_frames.png" id="10_bh2pe"]
 [ext_resource type="PackedScene" path="res://environment/wind_controller.tscn" id="10_wind"]
 [ext_resource type="Material" uid="uid://dj3rq05eh8pp2" path="res://water/pixel_water.tres" id="11_water_material"]
-
-[ext_resource type="Texture2D" path="res://water/textures/water_bank_frames.png" id="12_bank"]
-
-[ext_resource type="ShaderMaterial" path="res://water/riverbed.tres" id="13_riverbed"]
-[ext_resource type="ShaderMaterial" path="res://water/shore_bank.tres" id="14_shore_bank"]
+[ext_resource type="Texture2D" uid="uid://cfbpunjhucq1k" path="res://water/textures/water_bank_frames.png" id="12_bank"]
+[ext_resource type="Material" path="res://water/riverbed.tres" id="13_riverbed"]
+[ext_resource type="Material" path="res://water/shore_bank.tres" id="14_shore_bank"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_unybh"]
 texture = ExtResource("1_genbj")
@@ -574,14 +572,14 @@ material = SubResource("ShaderMaterial_540qu")
 position = Vector2(16, 16)
 tile_set = SubResource("TileSet_genbj")
 
-[node name="DisplayWaterBank" type="TileMapLayer" parent="GridContainer"]
+[node name="DisplayWaterBank" type="TileMapLayer" parent="GridContainer" unique_id=167106578]
 z_index = 3
 texture_filter = 1
 material = ExtResource("14_shore_bank")
 position = Vector2(16, 16)
 tile_set = SubResource("TileSet_genbj")
 
-[node name="DisplayRiverbed" type="TileMapLayer" parent="GridContainer"]
+[node name="DisplayRiverbed" type="TileMapLayer" parent="GridContainer" unique_id=1117336956]
 z_index = 3
 texture_filter = 1
 material = ExtResource("13_riverbed")
@@ -619,3 +617,9 @@ position = Vector2(265, 510)
 
 [node name="Tree7" parent="ObjectContainer" unique_id=392204742 instance=ExtResource("8_b0u5v")]
 position = Vector2(393, 475)
+
+[node name="Tree8" parent="ObjectContainer" unique_id=481676220 instance=ExtResource("8_b0u5v")]
+position = Vector2(328, 601)
+
+[node name="Tree9" parent="ObjectContainer" unique_id=55051039 instance=ExtResource("8_b0u5v")]
+position = Vector2(760, 615)

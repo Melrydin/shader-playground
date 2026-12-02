@@ -1,18 +1,15 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://dj3rq05eh8pp2"]
 
 [ext_resource type="Shader" uid="uid://c06sl2fawu0tb" path="res://water/pixel_water.gdshader" id="1_td3tm"]
-[ext_resource type="Texture2D" path="res://water/textures/water_highlights.png" id="2_td3tm"]
-[ext_resource type="Texture2D" path="res://water/textures/water_caustics.png" id="3_2rte8"]
-
-[ext_resource type="Texture2D" path="res://water/water_motion_noise.tres" id="4_motion"]
+[ext_resource type="Texture2D" uid="uid://dvmtsoioxyfmc" path="res://water/textures/water_highlights.png" id="2_td3tm"]
+[ext_resource type="Texture2D" uid="uid://b2c5q2dywqi5u" path="res://water/textures/water_caustics.png" id="3_2rte8"]
+[ext_resource type="Texture2D" uid="uid://cmxqji4grc5ab" path="res://water/water_motion_noise.tres" id="4_motion"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_61s6e"]
 frequency = 0.0191
 
 [sub_resource type="NoiseTexture2D" id="NoiseTexture2D_td3tm"]
 noise = SubResource("FastNoiseLite_61s6e")
-
-
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_2rte8"]
 frequency = 0.02
@@ -78,3 +75,6 @@ shader_parameter/foam_noise_amount = 0.8
 shader_parameter/foam_frequency = 18.0
 shader_parameter/foam_quantize_amount = 3.5
 shader_parameter/animation_speed = 1.0
+shader_parameter/shore_depth_width = 14.0
+shader_parameter/wave_reach = 1.5
+shader_parameter/wave_speed = 0.8
