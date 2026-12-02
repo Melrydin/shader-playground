@@ -1,26 +1,21 @@
 @tool
 class_name ProjectedShadow
 extends Sprite2D
-## Ground shadow of a world object: a skewed copy of the source sprite.
+## Ground shadow of a world object. The shaders skew and bend it with the values
+## DayNightCycle and WindController publish as global shader parameters; this node
+## only hands them what is fixed per object.
 ##
-## Nothing here runs per frame. The shaders do the work:
-## - projected_shadow.gdshader skews the sprite onto the ground with the light
-##   values the DayNightCycle publishes every frame (global_shadow_*).
-## - foliage_wind.gdshaderinc bends sprite and shadow with the values the
-##   WindController publishes (global_wind_*).
-## This node only hands the shaders the values that are fixed per object (foot
-## pixel, height, width, overrides). Objects with the same values share one
-## material copy (see _get_shared_material), so they also batch.
-##
-## The values are material uniforms, not instance uniforms: those live in a
-## fixed-size buffer that holds only ~255 canvas items in the Compatibility
-## renderer.
+## Those values are material uniforms, not instance uniforms: instance uniforms
+## live in a fixed-size buffer that holds only ~255 canvas items in the
+## Compatibility renderer. Objects with equal values share one material copy, so
+## they also batch.
 
 const GROUP := &"projected_shadows"
+const EDITOR_SYNC_INTERVAL_MILLISECONDS := 500
 
 # [base material id, parameters] -> {material, base, parameters}.
 static var _material_cache: Dictionary = {}
-static var _last_editor_sync_msec := 0
+static var _last_editor_sync_milliseconds := 0
 
 @export_node_path("Sprite2D") var source_sprite_path := NodePath("../Sprite2D")
 
@@ -71,7 +66,7 @@ static var _last_editor_sync_msec := 0
 		object_height = maxf(value, 1.0)
 		refresh()
 
-# Negative coordinates use the bottom center of the image as a fallback.
+## Negative coordinates use the bottom centre of the image.
 @export var foot_pixel := Vector2(-1.0, -1.0):
 	set(value):
 		foot_pixel = value
@@ -92,70 +87,98 @@ static var _last_editor_sync_msec := 0
 		shadow_width = maxf(value, 0.1)
 		refresh()
 
-var _cycle: DayNightCycle
-var _wind: WindController
-var _source: Sprite2D
-# Values last sent to the shaders; unchanged values are not sent again.
-var _applied: Array = []
-# Shared materials of [source sprite, shadow], kept alive while in use.
+var _day_night_cycle: DayNightCycle
+var _wind_controller: WindController
+var _source_sprite: Sprite2D
+var _applied_values: Array = []
+# Holds the shared copies so the cache can tell which ones are still in use.
 var _shared_materials: Array[Material] = []
 
 
 func _enter_tree() -> void:
 	add_to_group(GROUP)
-	# Re-entering the tree (e.g. after reparenting) may change the controllers.
+	# Reparenting can move the object below other controllers.
 	connect_controllers()
 
 
 func _ready() -> void:
-	texture_changed.connect(_on_source_changed)
-	_source = get_node_or_null(source_sprite_path) as Sprite2D
-	if _source != null:
-		_source.texture_changed.connect(_on_source_changed)
-		_source.item_rect_changed.connect(_on_source_changed)
-	# Editor only: pick up edits of the base materials (see _sync_cache_with_bases).
+	texture_changed.connect(_sync_texture_with_source)
+	_source_sprite = get_node_or_null(source_sprite_path) as Sprite2D
+	if _source_sprite != null:
+		_source_sprite.texture_changed.connect(_sync_texture_with_source)
+		_source_sprite.item_rect_changed.connect(_sync_texture_with_source)
 	set_process(Engine.is_editor_hint())
 	connect_controllers()
 
 
 func _exit_tree() -> void:
-	_set_cycle(null)
-	_wind = null
+	_set_day_night_cycle(null)
+	_wind_controller = null
 
 
 func _process(_delta: float) -> void:
 	_sync_cache_with_bases()
 
 
-## Finds the controllers again and re-applies everything. Called on ready, when a
-## follow_* option changes, and by controllers that enter the tree.
 func connect_controllers() -> void:
 	if not is_node_ready():
 		return
-	_set_cycle(_find_controller(DayNightCycle.CYCLE_GROUP) if follow_day_night_cycle else null)
-	_wind = _find_controller(WindController.CONTROLLER_GROUP) if follow_wind_controller else null
-	_on_source_changed()
+	var cycle: Node = (
+		_find_controller(DayNightCycle.CYCLE_GROUP) if follow_day_night_cycle else null
+	)
+	_set_day_night_cycle(cycle as DayNightCycle)
+	var wind: Node = (
+		_find_controller(WindController.CONTROLLER_GROUP) if follow_wind_controller else null
+	)
+	_wind_controller = wind as WindController
+	_sync_texture_with_source()
 
 
-## Sends the per-object values to the shaders and updates the culling rects.
 func refresh() -> void:
-	var anchor := _get_anchor()
-	if _source == null or anchor == Vector2.INF:
+	var anchor := _get_foot_anchor()
+	if _source_sprite == null or anchor == Vector2.INF:
 		return
-	var texture_size := texture.get_size()
-	var follow_wind := _wind != null
-	var follow_light := _cycle != null
+	_place_on_foot(anchor)
+	var wind_parameters := _build_wind_parameters(anchor)
+	var projection_parameters := _build_projection_parameters(wind_parameters)
+	var padding := _calculate_wind_padding()
+	var reach := _calculate_shadow_reach(anchor, padding)
+	var values := [wind_parameters, projection_parameters, padding, reach]
+	if values == _applied_values:
+		return
+	_applied_values = values
+	_apply_shared_materials(wind_parameters, projection_parameters)
+	_apply_culling_rects(padding, reach)
 
-	var wind := {
+
+func _sync_texture_with_source() -> void:
+	if _source_sprite != null and texture != _source_sprite.texture:
+		texture = _source_sprite.texture
+	refresh()
+
+
+# The shader does the skew; the node itself only sits on the foot pixel.
+func _place_on_foot(anchor: Vector2) -> void:
+	centered = false
+	offset = -anchor
+	self_modulate = Color.WHITE
+	var source_foot := _source_sprite.transform * (_source_sprite.get_rect().position + anchor)
+	transform = Transform2D(0.0, source_foot)
+
+
+func _build_wind_parameters(anchor: Vector2) -> Dictionary:
+	var texture_size := texture.get_size()
+	var parameters := {
 		"wind_enabled": wind_enabled,
 		"wind_pivot": anchor / texture_size,
 		"wind_base_lock": wind_base_lock,
 		"wind_texture_size": texture_size,
-		"wind_follow_global": follow_wind,
+		"wind_follow_global": _wind_controller != null,
 	}
-	if not follow_wind:
+	# Following objects leave the local values out so they all share one copy.
+	if _wind_controller == null:
 		(
-			wind
+			parameters
 			. merge(
 				{
 					"wind_strength": wind_strength,
@@ -165,20 +188,24 @@ func refresh() -> void:
 				}
 			)
 		)
-	var projection := wind.duplicate()
+	return parameters
+
+
+func _build_projection_parameters(wind_parameters: Dictionary) -> Dictionary:
+	var parameters := wind_parameters.duplicate()
 	(
-		projection
+		parameters
 		. merge(
 			{
 				"object_height": object_height,
 				"shadow_width": shadow_width,
-				"shadow_follow_global": follow_light,
+				"shadow_follow_global": _day_night_cycle != null,
 			}
 		)
 	)
-	if not follow_light:
+	if _day_night_cycle == null:
 		(
-			projection
+			parameters
 			. merge(
 				{
 					"shadow_direction": Vector2.from_angle(deg_to_rad(shadow_angle)),
@@ -186,58 +213,58 @@ func refresh() -> void:
 				}
 			)
 		)
+	return parameters
 
-	# Culling bounds: the shaders draw outside the sprite rect (wind padding,
-	# shadow skew), so the CPU must not cull them early near the screen edges.
-	var max_strength := 0.0
-	if wind_enabled:
-		max_strength = WindController.MAX_STRENGTH if follow_wind else wind_strength
-	var padding := ceilf(texture_size.length() * max_strength) + 2.0 if max_strength > 0.0 else 0.0
-	var max_length := _cycle.maximum_shadow_length if follow_light else shadow_length
-	var anchor_height := maxf(anchor.y, 1.0)
-	var reach := (
-		(anchor_height + padding) * max_length / anchor_height
-		+ (maxf(anchor.x, texture_size.x - anchor.x) + padding) * shadow_width
+
+# Same formula as foliage_wind_padding() in the shader, at the strongest wind.
+func _calculate_wind_padding() -> float:
+	if not wind_enabled:
+		return 0.0
+	var strength := WindController.MAXIMUM_STRENGTH if _wind_controller != null else wind_strength
+	if strength <= 0.0:
+		return 0.0
+	return ceilf(texture.get_size().length() * strength) + 2.0
+
+
+# Furthest the skewed shadow can reach from the foot pixel at the longest length.
+func _calculate_shadow_reach(anchor: Vector2, padding: float) -> float:
+	var texture_size := texture.get_size()
+	var longest := (
+		_day_night_cycle.maximum_shadow_length if _day_night_cycle != null else shadow_length
 	)
+	var anchor_height := maxf(anchor.y, 1.0)
+	var widest := maxf(anchor.x, texture_size.x - anchor.x)
+	return (anchor_height + padding) * longest / anchor_height + (widest + padding) * shadow_width
 
-	# The shadow node only sits on the foot pixel; the shader does the skew.
-	centered = false
-	offset = -anchor
-	self_modulate = Color.WHITE
-	transform = Transform2D(0.0, _source.transform * (_source.get_rect().position + anchor))
 
-	var applied := [wind, projection, padding, reach]
-	if applied == _applied:
-		return
-	_applied = applied
+func _apply_shared_materials(
+	wind_parameters: Dictionary, projection_parameters: Dictionary
+) -> void:
 	_shared_materials = [
-		_get_shared_material(_source.material, wind),
-		_get_shared_material(material, projection),
+		_get_shared_material(_source_sprite.material, wind_parameters),
+		_get_shared_material(material, projection_parameters),
 	]
-	for index in 2:
-		var sprite: Sprite2D = _source if index == 0 else self
-		# Override on the RenderingServer only, so the saved `material` property
-		# (and the scene in the editor) stays untouched.
+	var sprites: Array[Sprite2D] = [_source_sprite, self]
+	for index in sprites.size():
+		# Set on the RenderingServer only, so the saved `material` property (and
+		# the scene in the editor) stays untouched.
 		if _shared_materials[index] != null:
 			RenderingServer.canvas_item_set_material(
-				sprite.get_canvas_item(), _shared_materials[index].get_rid()
+				sprites[index].get_canvas_item(), _shared_materials[index].get_rid()
 			)
+
+
+# The shaders draw outside the sprite rects, which the CPU would otherwise cull
+# too early near the screen edges.
+func _apply_culling_rects(padding: float, reach: float) -> void:
 	RenderingServer.canvas_item_set_custom_rect(
-		_source.get_canvas_item(), padding > 0.0, _source.get_rect().grow(padding)
+		_source_sprite.get_canvas_item(), padding > 0.0, _source_sprite.get_rect().grow(padding)
 	)
 	RenderingServer.canvas_item_set_custom_rect(
 		get_canvas_item(), true, Rect2(-reach, -reach, reach * 2.0, reach * 2.0)
 	)
 
 
-func _on_source_changed() -> void:
-	if _source != null and texture != _source.texture:
-		texture = _source.texture
-	refresh()
-
-
-# A copy of base with the given parameters, shared by every object with the same
-# base material and parameters.
 static func _get_shared_material(base: Material, parameters: Dictionary) -> Material:
 	var shader_material := base as ShaderMaterial
 	if shader_material == null:
@@ -246,47 +273,51 @@ static func _get_shared_material(base: Material, parameters: Dictionary) -> Mate
 	var entry: Dictionary = _material_cache.get(key, {})
 	if not entry.is_empty():
 		return entry.material
-	# Drop copies that only the cache still holds (e.g. after a setting changed).
-	for old_key in _material_cache.keys():
-		var old: ShaderMaterial = _material_cache[old_key].material
-		# One reference from the cache, one from `old`.
-		if old.get_reference_count() <= 2:
-			_material_cache.erase(old_key)
+	_prune_unused_materials()
 	var copy: ShaderMaterial = shader_material.duplicate()
-	for parameter in parameters:
+	for parameter: StringName in parameters:
 		copy.set_shader_parameter(parameter, parameters[parameter])
 	_material_cache[key] = {"material": copy, "base": shader_material, "parameters": parameters}
 	return copy
 
 
-# Editor only, at most twice a second: copies edits of a base material (e.g.
-# shadow_color or a new shader) into its shared copies. ShaderMaterial does not
-# emit `changed` for parameter edits, so this has to compare.
+static func _prune_unused_materials() -> void:
+	for key: Array in _material_cache.keys():
+		var cached: ShaderMaterial = _material_cache[key].material
+		# One reference is the cache's, one is `cached`.
+		if cached.get_reference_count() <= 2:
+			_material_cache.erase(key)
+
+
+# ShaderMaterial does not emit `changed` for parameter edits, so in the editor the
+# copies have to be compared with their base materials.
 static func _sync_cache_with_bases() -> void:
 	var now := Time.get_ticks_msec()
-	if now - _last_editor_sync_msec < 500:
+	if now - _last_editor_sync_milliseconds < EDITOR_SYNC_INTERVAL_MILLISECONDS:
 		return
-	_last_editor_sync_msec = now
+	_last_editor_sync_milliseconds = now
 	for entry: Dictionary in _material_cache.values():
-		var base: ShaderMaterial = entry.base
-		var copy: ShaderMaterial = entry.material
-		if copy.shader != base.shader:
-			copy.shader = base.shader
-			for parameter in entry.parameters:
-				copy.set_shader_parameter(parameter, entry.parameters[parameter])
-		if base.shader == null:
-			continue
-		for uniform in base.shader.get_shader_uniform_list():
-			var parameter: StringName = uniform.name
-			if entry.parameters.has(parameter):
-				continue
-			var value: Variant = base.get_shader_parameter(parameter)
-			if copy.get_shader_parameter(parameter) != value:
-				copy.set_shader_parameter(parameter, value)
+		_sync_copy_with_base(entry.material, entry.base, entry.parameters)
 
 
-# Foot pixel in texture coordinates, or Vector2.INF while there is no texture.
-func _get_anchor() -> Vector2:
+static func _sync_copy_with_base(
+	copy: ShaderMaterial, base: ShaderMaterial, own_parameters: Dictionary
+) -> void:
+	if copy.shader != base.shader:
+		copy.shader = base.shader
+		for parameter: StringName in own_parameters:
+			copy.set_shader_parameter(parameter, own_parameters[parameter])
+	if base.shader == null:
+		return
+	for uniform: Dictionary in base.shader.get_shader_uniform_list():
+		var parameter: StringName = uniform.name
+		var value: Variant = base.get_shader_parameter(parameter)
+		if not own_parameters.has(parameter) and copy.get_shader_parameter(parameter) != value:
+			copy.set_shader_parameter(parameter, value)
+
+
+# Vector2.INF while there is no usable texture.
+func _get_foot_anchor() -> Vector2:
 	if not is_node_ready() or texture == null:
 		return Vector2.INF
 	var texture_size := texture.get_size()
@@ -298,7 +329,7 @@ func _get_anchor() -> Vector2:
 	)
 
 
-# The nearest controller: a child of the closest ancestor that has one.
+# The nearest controller is a child of the closest ancestor that has one.
 func _find_controller(group: StringName) -> Node:
 	if not is_inside_tree():
 		return null
@@ -312,12 +343,11 @@ func _find_controller(group: StringName) -> Node:
 	return null
 
 
-func _set_cycle(cycle: DayNightCycle) -> void:
-	if _cycle == cycle:
+func _set_day_night_cycle(cycle: DayNightCycle) -> void:
+	if _day_night_cycle == cycle:
 		return
-	if _cycle != null and _cycle.shadows_changed.is_connected(refresh):
-		_cycle.shadows_changed.disconnect(refresh)
-	_cycle = cycle
-	if _cycle != null:
-		# Only settings changes (e.g. maximum_shadow_length), not the clock.
-		_cycle.shadows_changed.connect(refresh)
+	if _day_night_cycle != null and _day_night_cycle.shadows_changed.is_connected(refresh):
+		_day_night_cycle.shadows_changed.disconnect(refresh)
+	_day_night_cycle = cycle
+	if _day_night_cycle != null:
+		_day_night_cycle.shadows_changed.connect(refresh)

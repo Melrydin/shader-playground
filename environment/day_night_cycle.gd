@@ -1,21 +1,17 @@
 @tool
 class_name DayNightCycle
 extends Node2D
-## Game clock with sun, moon and ambient light.
-##
-## Lights and shadows follow the clock every frame. Shadow direction, length and
-## strength are published as global shader parameters (global_shadow_*) and the
-## shadow shader projects every sprite itself, so no shadow node is touched per
-## frame. Only one cycle can be active at a time.
+## Game clock with sun, moon and ambient light. Shadow values go out as global
+## shader parameters (global_shadow_*), so only one cycle can be active at a time
+## and no shadow node is touched per frame.
 
-## Emitted when a setting changed that shadows need on the CPU (their maximum
-## length for culling), not when the clock advances.
+## Only for settings the shadows need on the CPU (their culling rect), never for
+## the clock: re-projecting thousands of shadows per tick was the frame hitch.
 signal shadows_changed
 
 const CYCLE_GROUP := &"day_night_controllers"
-## Light intensity at which shadows reach their full strength.
 const REFERENCE_INTENSITY := 0.7
-## Shortest shadow length in pixels, so shadows never vanish at noon.
+# Keeps shadows from vanishing at noon.
 const MINIMUM_SHADOW_LENGTH := 12.0
 
 @export_group("Time")
@@ -24,7 +20,7 @@ const MINIMUM_SHADOW_LENGTH := 12.0
 		time_of_day = fposmod(value, 24.0)
 		update_lighting()
 
-# Real seconds for one complete 24-hour game day.
+## Real seconds for one 24-hour game day.
 @export_range(10.0, 3600.0, 10.0) var cycle_duration: float = 600.0
 @export var cycle_running: bool = true
 
@@ -65,17 +61,16 @@ const MINIMUM_SHADOW_LENGTH := 12.0
 		maximum_shadow_length = maxf(value, 1.0)
 		update_lighting(true)
 
-## Direction in which shadows point, in degrees (0 = right, 90 = down).
+## Degrees, 0 = right, 90 = down.
 var shadow_angle := 0.0
-## 0 = no shadow (light at the horizon), 1 = full shadow.
 var shadow_strength := 0.0
 
-# Shadow length per pixel of object height: cot(light elevation) * scale.
+# cot(light elevation) * shadow_length_scale, per pixel of object height.
 var _shadow_length_factor := 0.0
 
-@onready var _sun := get_node_or_null("SunLight") as DirectionalLight2D
-@onready var _moon := get_node_or_null("MoonLight") as DirectionalLight2D
-@onready var _ambient := get_node_or_null("AmbientLight") as CanvasModulate
+@onready var _sun_light := get_node_or_null("SunLight") as DirectionalLight2D
+@onready var _moon_light := get_node_or_null("MoonLight") as DirectionalLight2D
+@onready var _ambient_light := get_node_or_null("AmbientLight") as CanvasModulate
 
 
 func _enter_tree() -> void:
@@ -94,7 +89,7 @@ func _process(delta: float) -> void:
 	time_of_day += delta * 24.0 / maxf(cycle_duration, 10.0)
 
 
-## Sine of the sun elevation: 1 at noon, 0 at sunrise/sunset, -1 at midnight.
+## Sine of the sun elevation: 1 at noon, 0 at sunrise and sunset, -1 at midnight.
 func get_sun_altitude() -> float:
 	return sin((time_of_day - 6.0) * TAU / 24.0)
 
@@ -103,48 +98,38 @@ func get_sun_azimuth() -> float:
 	return fposmod((time_of_day - 6.0) * 15.0 + orbit_rotation, 360.0)
 
 
-## Shadow length in pixels for an object of the given height.
-func get_shadow_length(object_height: float) -> float:
-	return clampf(
-		object_height * _shadow_length_factor, get_minimum_shadow_length(), maximum_shadow_length
-	)
-
-
-## Shortest shadow length in pixels that the shaders use.
 func get_minimum_shadow_length() -> float:
 	return minf(MINIMUM_SHADOW_LENGTH, maximum_shadow_length)
 
 
-## Updates lights and shadow values. settings_changed = true also notifies the
-## shadows (a setting changed, not just the clock).
-func update_lighting(settings_changed := false) -> void:
+func update_lighting(notify_shadows := false) -> void:
 	if not is_node_ready():
 		return
 	var altitude := get_sun_altitude()
 	_update_lights(altitude)
 	_update_shadow_values(altitude)
 	_publish_shadow_values()
-	if settings_changed:
+	if notify_shadows:
 		shadows_changed.emit()
 
 
 func _update_lights(altitude: float) -> void:
-	if _sun == null or _moon == null or _ambient == null:
+	if _sun_light == null or _moon_light == null or _ambient_light == null:
 		return
 	var sun_height := maxf(altitude, 0.0)
 	var moon_height := maxf(-altitude, 0.0)
-	_ambient.color = night_ambient.lerp(day_ambient, smoothstep(-0.15, 0.25, altitude))
-	_sun.energy = sun_intensity * smoothstep(0.0, 0.25, sun_height)
-	_moon.energy = moon_intensity * smoothstep(0.0, 0.25, moon_height)
-	_sun.color = Color(1.0, 0.48, 0.22).lerp(
+	_ambient_light.color = night_ambient.lerp(day_ambient, smoothstep(-0.15, 0.25, altitude))
+	_sun_light.energy = sun_intensity * smoothstep(0.0, 0.25, sun_height)
+	_moon_light.energy = moon_intensity * smoothstep(0.0, 0.25, moon_height)
+	_sun_light.color = Color(1.0, 0.48, 0.22).lerp(
 		Color(1.0, 0.96, 0.85), smoothstep(0.0, 0.6, sun_height)
 	)
-	_moon.color = Color(0.5, 0.64, 1.0)
-	_sun.height = sun_height
-	_moon.height = moon_height
+	_moon_light.color = Color(0.5, 0.64, 1.0)
+	_sun_light.height = sun_height
+	_moon_light.height = moon_height
 	# DirectionalLight2D emits along local +Y; shadows point away from the source.
-	_sun.rotation_degrees = get_sun_azimuth() + 90.0
-	_moon.rotation_degrees = get_sun_azimuth() + 270.0
+	_sun_light.rotation_degrees = get_sun_azimuth() + 90.0
+	_moon_light.rotation_degrees = get_sun_azimuth() + 270.0
 
 
 func _update_shadow_values(altitude: float) -> void:
@@ -169,7 +154,9 @@ func _publish_shadow_values() -> void:
 		&"global_shadow_length_factor", _shadow_length_factor
 	)
 	RenderingServer.global_shader_parameter_set(
-		&"global_shadow_length_min", get_minimum_shadow_length()
+		&"global_shadow_length_minimum", get_minimum_shadow_length()
 	)
-	RenderingServer.global_shader_parameter_set(&"global_shadow_length_max", maximum_shadow_length)
+	RenderingServer.global_shader_parameter_set(
+		&"global_shadow_length_maximum", maximum_shadow_length
+	)
 	RenderingServer.global_shader_parameter_set(&"global_shadow_strength", shadow_strength)

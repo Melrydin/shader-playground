@@ -14,7 +14,6 @@ enum Terrain {
 	WATER = 3,
 }
 
-## TileSet source IDs of the display layers.
 enum DisplaySource {
 	GRASS = 0,
 	DIRT = 1,
@@ -24,7 +23,6 @@ enum DisplaySource {
 }
 
 const WORLD_SOURCE_ID := 0
-## Atlas position in the WorldGrid tileset -> terrain type.
 const WORLD_ATLAS_TO_TERRAIN := {
 	Vector2i(0, 0): Terrain.GRASS,
 	Vector2i(1, 0): Terrain.SAND,
@@ -39,8 +37,11 @@ const DISPLAY_OFFSETS: Array[Vector2i] = [
 ## top left = 1, top right = 2, bottom left = 4, bottom right = 8.
 const CORNER_OFFSETS: Array[Vector2i] = [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]
 const FULL_MASK := 15
+const EDGE_OFFSETS: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+const DIAGONAL_OFFSETS: Array[Vector2i] = [
+	Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)
+]
 
-## Corner mask -> tile in the 4 x 4 display atlas.
 const MASK_TO_ATLAS := {
 	1: Vector2i(3, 3),
 	2: Vector2i(0, 2),
@@ -77,11 +78,10 @@ func _ready() -> void:
 	world_grid.hide()
 
 
-## Rebuilds all display layers from the WorldGrid.
 func rebuild_display() -> void:
 	rebuild_water_substrate()
 	_shore_field.rebuild(world_grid, is_water, get_ground)
-	for layer in [
+	for layer: TileMapLayer in [
 		display_dirt,
 		display_sand,
 		display_grass,
@@ -134,7 +134,6 @@ func is_beside_water(cell: Vector2i) -> bool:
 	return false
 
 
-## Bit mask of the filled corners of a display cell (see CORNER_OFFSETS).
 func get_corner_mask(display_cell: Vector2i, layer_terrain: int) -> int:
 	var mask := 0
 	for bit in range(CORNER_OFFSETS.size()):
@@ -168,25 +167,36 @@ func update_display_cell(display_cell: Vector2i) -> void:
 ## continue below the water without inventing a sand beach in a dirt lake.
 func rebuild_water_substrate() -> void:
 	_water_substrate.clear()
+	var land_cells := _collect_land_cells()
+	var frontier := _claim_water_beside_land(land_cells)
+	_flood_fill_water(frontier)
+
+
+# A stable terrain order makes ties in the flood fill deterministic.
+func _collect_land_cells() -> Array[Vector2i]:
 	var land_cells: Array[Vector2i] = []
 	var cells := world_grid.get_used_cells()
 	cells.sort()
-	# A multi-source flood fill from all land cells. A stable terrain order makes
-	# ties deterministic.
-	for terrain in [Terrain.DIRT, Terrain.SAND, Terrain.GRASS]:
+	for terrain: int in [Terrain.DIRT, Terrain.SAND, Terrain.GRASS]:
 		for cell in cells:
 			if get_terrain(cell) == terrain:
 				_water_substrate[cell] = terrain
 				land_cells.append(cell)
+	return land_cells
+
+
+# A bank touching an edge wins before any diagonal corner contact.
+func _claim_water_beside_land(land_cells: Array[Vector2i]) -> Array[Vector2i]:
 	var frontier: Array[Vector2i] = []
-	# A bank touching an edge wins before any diagonal corner contact.
-	for offsets in [
-		[Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN],
-		[Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)],
-	]:
+	for offsets: Array[Vector2i] in [EDGE_OFFSETS, DIAGONAL_OFFSETS]:
 		for cell in land_cells:
 			for offset in offsets:
 				_claim_water_cell(cell + offset, cell, frontier)
+	return frontier
+
+
+# Breadth-first: frontier grows while it is walked.
+func _flood_fill_water(frontier: Array[Vector2i]) -> void:
 	var index := 0
 	while index < frontier.size():
 		var cell := frontier[index]

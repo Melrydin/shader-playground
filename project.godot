@@ -87,11 +87,11 @@ global_shadow_length_factor={
 "type": "float",
 "value": 1.0
 }
-global_shadow_length_min={
+global_shadow_length_minimum={
 "type": "float",
 "value": 12.0
 }
-global_shadow_length_max={
+global_shadow_length_maximum={
 "type": "float",
 "value": 256.0
 }

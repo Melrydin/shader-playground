@@ -16,42 +16,71 @@ const TEXELS_PER_CELL := 2
 const COAST_VALUE := 128.0
 const STEPS_PER_PIXEL := 4.0
 const GROUND_STEP := 64
+const DIAGONAL_STEP := 1.4142135623730951
+const LAND := 0
+const WATER := 1
 
 var _texture := ImageTexture.new()
 
 
-## Rebuilds the texture and publishes it as global shader parameters.
 ## is_water(cell) returns a bool, ground_at(cell) the terrain value (0 .. 3).
 func rebuild(grid: TileMapLayer, is_water: Callable, ground_at: Callable) -> void:
 	var rect := grid.get_used_rect().grow(MARGIN)
 	var size := rect.size * TEXELS_PER_CELL
 	var texel_size := float(grid.tile_set.tile_size.x) / TEXELS_PER_CELL
-	var water := PackedByteArray()
-	water.resize(size.x * size.y)
-	var ground := PackedByteArray()
-	ground.resize(size.x * size.y)
+	var water := _rasterize_cells(
+		rect, func(cell: Vector2i) -> int: return int(is_water.call(cell))
+	)
+	var ground := _rasterize_cells(
+		rect, func(cell: Vector2i) -> int: return maxi(0, ground_at.call(cell)) * GROUND_STEP
+	)
+	# Also carries the ground of the nearest land texel into the water.
+	var distance_to_land := _compute_distance_to(water, size, LAND, ground)
+	var distance_to_water := _compute_distance_to(water, size, WATER, PackedByteArray())
+	_texture.set_image(
+		_encode_image(size, water, ground, distance_to_land, distance_to_water, texel_size)
+	)
+	_publish_globals(grid, rect, size, texel_size)
+
+
+static func _rasterize_cells(rect: Rect2i, value_at: Callable) -> PackedByteArray:
+	var row_length := rect.size.x * TEXELS_PER_CELL
+	var texels := PackedByteArray()
+	texels.resize(row_length * rect.size.y * TEXELS_PER_CELL)
 	for cell_y in range(rect.size.y):
 		for cell_x in range(rect.size.x):
-			var cell := rect.position + Vector2i(cell_x, cell_y)
-			var first_texel := Vector2i(cell_x, cell_y) * TEXELS_PER_CELL
-			_fill_cell(water, size.x, first_texel, int(is_water.call(cell)))
-			_fill_cell(ground, size.x, first_texel, maxi(0, ground_at.call(cell)) * GROUND_STEP)
+			var value: int = value_at.call(rect.position + Vector2i(cell_x, cell_y))
+			_fill_cell(texels, row_length, Vector2i(cell_x, cell_y) * TEXELS_PER_CELL, value)
+	return texels
 
-	# to_land also carries the ground of the nearest land texel into the water.
-	var to_land := _distance_to(water, size, 0, ground)
-	var to_water := _distance_to(water, size, 1, PackedByteArray())
+
+static func _encode_image(
+	size: Vector2i,
+	water: PackedByteArray,
+	ground: PackedByteArray,
+	distance_to_land: PackedFloat32Array,
+	distance_to_water: PackedFloat32Array,
+	texel_size: float
+) -> Image:
 	var image := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	for y in range(size.y):
 		for x in range(size.x):
 			var index := y * size.x + x
 			# The coast lies halfway between a water and a land texel centre.
-			var texels := to_land[index] - 0.5 if water[index] == 1 else 0.5 - to_water[index]
-			var pixels := texels * texel_size
-			var encoded := clampi(roundi(COAST_VALUE + pixels * STEPS_PER_PIXEL), 0, 255)
+			var texels := (
+				distance_to_land[index] - 0.5
+				if water[index] == WATER
+				else 0.5 - distance_to_water[index]
+			)
+			var encoded := clampi(
+				roundi(COAST_VALUE + texels * texel_size * STEPS_PER_PIXEL), 0, 255
+			)
 			image.set_pixel(x, y, Color8(encoded, ground[index], 0, 255))
-	_texture.set_image(image)
+	return image
 
-	# Top left corner of the first cell; map_to_local returns the cell centre.
+
+func _publish_globals(grid: TileMapLayer, rect: Rect2i, size: Vector2i, texel_size: float) -> void:
+	# map_to_local returns the cell centre; the field starts at its top left corner.
 	var origin := grid.to_global(
 		grid.map_to_local(rect.position) - Vector2(grid.tile_set.tile_size) * 0.5
 	)
@@ -61,7 +90,6 @@ func rebuild(grid: TileMapLayer, is_water: Callable, ground_at: Callable) -> voi
 	RenderingServer.global_shader_parameter_set("shore_texel_size", texel_size)
 
 
-# Writes value into all texels of one cell.
 static func _fill_cell(
 	texels: PackedByteArray, row_length: int, first_texel: Vector2i, value: int
 ) -> void:
@@ -71,20 +99,25 @@ static func _fill_cell(
 			texels[start + x] = value
 
 
-# Two-pass chamfer distance in texels from every texel to the nearest texel whose
-# value equals target. Diagonal steps cost sqrt(2), so coasts stay round.
-# If labels is not empty, every texel takes over the label of that nearest texel.
-static func _distance_to(
+# Two-pass chamfer distance in texels to the nearest texel whose value equals
+# target. Diagonal steps cost sqrt(2), so coasts stay round. A non-empty labels
+# array takes over the label of that nearest texel.
+static func _compute_distance_to(
 	values: PackedByteArray, size: Vector2i, target: int, labels: PackedByteArray
 ) -> PackedFloat32Array:
 	var far := float(size.x + size.y)
-	var diagonal := sqrt(2.0)
 	var distance := PackedFloat32Array()
 	distance.resize(values.size())
 	for index in range(values.size()):
 		distance[index] = 0.0 if values[index] == target else far
+	_relax_forward(distance, labels, size)
+	_relax_backward(distance, labels, size)
+	return distance
 
-	# Forward pass: neighbours left and above.
+
+static func _relax_forward(
+	distance: PackedFloat32Array, labels: PackedByteArray, size: Vector2i
+) -> void:
 	for y in range(size.y):
 		for x in range(size.x):
 			var index := y * size.x + x
@@ -93,11 +126,14 @@ static func _distance_to(
 			if y > 0:
 				_relax(distance, labels, index, index - size.x, 1.0)
 				if x > 0:
-					_relax(distance, labels, index, index - size.x - 1, diagonal)
+					_relax(distance, labels, index, index - size.x - 1, DIAGONAL_STEP)
 				if x < size.x - 1:
-					_relax(distance, labels, index, index - size.x + 1, diagonal)
+					_relax(distance, labels, index, index - size.x + 1, DIAGONAL_STEP)
 
-	# Backward pass: neighbours right and below.
+
+static func _relax_backward(
+	distance: PackedFloat32Array, labels: PackedByteArray, size: Vector2i
+) -> void:
 	for y in range(size.y - 1, -1, -1):
 		for x in range(size.x - 1, -1, -1):
 			var index := y * size.x + x
@@ -106,13 +142,11 @@ static func _distance_to(
 			if y < size.y - 1:
 				_relax(distance, labels, index, index + size.x, 1.0)
 				if x < size.x - 1:
-					_relax(distance, labels, index, index + size.x + 1, diagonal)
+					_relax(distance, labels, index, index + size.x + 1, DIAGONAL_STEP)
 				if x > 0:
-					_relax(distance, labels, index, index + size.x - 1, diagonal)
-	return distance
+					_relax(distance, labels, index, index + size.x - 1, DIAGONAL_STEP)
 
 
-# Takes the path over neighbour if it is shorter.
 static func _relax(
 	distance: PackedFloat32Array, labels: PackedByteArray, index: int, neighbour: int, step: float
 ) -> void:

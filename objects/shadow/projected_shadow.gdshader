@@ -16,8 +16,8 @@ uniform float shadow_length = 96.0;
 // Updated every frame by the DayNightCycle, so no node is touched per frame.
 global uniform vec2 global_shadow_direction;
 global uniform float global_shadow_length_factor;
-global uniform float global_shadow_length_min;
-global uniform float global_shadow_length_max;
+global uniform float global_shadow_length_minimum;
+global uniform float global_shadow_length_maximum;
 global uniform float global_shadow_strength;
 
 varying vec4 shadow_modulate;
@@ -35,17 +35,17 @@ void vertex() {
 	// Skew the sprite onto the ground. VERTEX is relative to the foot pixel; its
 	// x axis spreads sideways, its height (anchor -> top) becomes the length.
 	vec2 direction = shadow_direction;
-	float length_px = shadow_length;
+	float length_pixels = shadow_length;
 	shadow_strength = 1.0;
 	if (shadow_follow_global) {
 		direction = global_shadow_direction;
-		length_px = clamp(object_height * global_shadow_length_factor,
-			global_shadow_length_min, global_shadow_length_max);
+		length_pixels = clamp(object_height * global_shadow_length_factor,
+			global_shadow_length_minimum, global_shadow_length_maximum);
 		shadow_strength = global_shadow_strength;
 	}
 	float anchor_height = max(wind_pivot.y * wind_texture_size.y, 1.0);
 	vec2 width_axis = vec2(direction.y, -direction.x) * shadow_width;
-	vec2 length_axis = -direction * length_px / anchor_height;
+	vec2 length_axis = -direction * length_pixels / anchor_height;
 	VERTEX = width_axis * VERTEX.x + length_axis * VERTEX.y;
 }
 
