@@ -23,11 +23,19 @@ texture sampled in world space, so the pattern runs across tile borders.
 ## Water and shoreline
 
 The shoreline is not taken from tile masks. `water/shore_field.gd` builds a small
-signed-distance texture (one texel per world cell) and publishes it as shader
+signed-distance texture (2 × 2 texels per world cell) and publishes it as shader
 globals. The shaders interpolate it per pixel and offset it with procedural
-noise, which gives an irregular coast without seams or repetition.
+noise. The coast therefore follows the painted cells with rounded corners and
+small bumps, without seams or repetition.
 
-- `pixel_water` – surface colour, caustics, foam and a gentle wave at the edge.
+From land to water the shore reads: darkened wet ground, a sandy rim (grass
+only), a pale
+line where the water starts, a light shallow band, then deep water.
+
+- `pixel_water` – sandy rim (`Rim Color`; `Rim Width Dirt/Sand/Grass` per
+  neighbouring ground, by default only on grass), edge line
+  (`Edge Line Color`, `Edge Line Width`), surface colour, caustics, foam and a
+  gentle wave that washes over the rim.
 - `riverbed` – pebble bed visible through shallow water.
 - `shore_bank` – multiplies the ground (`blend_mul`) to darken it like wet soil.
 

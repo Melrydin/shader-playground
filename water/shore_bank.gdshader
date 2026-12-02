@@ -6,15 +6,15 @@ render_mode blend_mul;
 // Wet ground along the water. The layer multiplies the terrain below it, so dirt,
 // sand and grass keep their own texture and simply become darker and wetter
 // towards the water. Steps are dithered for the ragged edge of the terrain art.
-uniform vec4 wet_tint : source_color = vec4(0.62, 0.6, 0.56, 1.0);
+uniform vec4 wet_tint : source_color = vec4(0.62, 0.6, 0.68, 1.0);
 // Width of the wet band on land, in pixels.
-uniform float wet_width : hint_range(0.0, 16.0) = 7.0;
-uniform float wet_width_variation : hint_range(0.0, 8.0) = 3.0;
+uniform float wet_width : hint_range(0.0, 16.0) = 6.0;
+uniform float wet_width_variation : hint_range(0.0, 8.0) = 1.5;
 // Darkening continues under the shallow water, so the bottom looks wet there too.
 uniform float under_water_width : hint_range(0.0, 24.0) = 14.0;
 // Number of darkness steps and how ragged the transitions are.
-uniform int steps : hint_range(1, 4) = 3;
-uniform float edge_dither : hint_range(0.0, 1.0) = 0.45;
+uniform int steps : hint_range(1, 4) = 1;
+uniform float edge_dither : hint_range(0.0, 1.0) = 0.3;
 
 varying vec2 world_position;
 

@@ -43,6 +43,19 @@ uniform float animation_speed : hint_range(0.0, 2.0) = 1.0;
 uniform float shore_depth_width : hint_range(2.0, 32.0) = 14.0;
 uniform float wave_reach : hint_range(0.0, 4.0) = 1.5;
 uniform float wave_speed : hint_range(0.0, 4.0) = 0.8;
+// Shore seen from land to water: a sandy rim at the waterline, then a pale line
+// where the water starts. The waves wash over the rim; widths are in pixels.
+// The rim width depends on the ground next to it; 0 means no rim.
+uniform vec4 rim_color : source_color = vec4(0.49, 0.45, 0.33, 1.0);
+uniform float rim_width_dirt : hint_range(0.0, 8.0) = 0.0;
+uniform float rim_width_sand : hint_range(0.0, 8.0) = 0.0;
+uniform float rim_width_grass : hint_range(0.0, 8.0) = 3.0;
+uniform float rim_width_variation : hint_range(0.0, 4.0) = 1.0;
+// The land side of the rim is dry and a little lighter.
+uniform float rim_dry_width : hint_range(0.0, 4.0) = 1.0;
+uniform float rim_dry_brightness : hint_range(1.0, 1.5) = 1.15;
+uniform vec4 edge_line_color : source_color = vec4(0.54, 0.53, 0.45, 0.85);
+uniform float edge_line_width : hint_range(0.0, 6.0) = 2.0;
 
 varying vec2 world_position;
 varying vec4 sprite_modulate;
@@ -56,10 +69,21 @@ void fragment() {
 	vec2 pixel = floor(world_position);
 	float time = TIME * animation_speed;
 	float shore_wave = sin(time * wave_speed + shore_wobble(pixel * 0.5) * 12.0) * wave_reach;
-	float level = shore_level(world_position) + shore_wave;
-	if (level < SHORE_LINE) {
+	float coast = shore_level(world_position);
+	if (coast < SHORE_LINE) {
 		discard;
 	}
+	int ground = shore_ground(world_position);
+	float rim_width = ground == 1 ? rim_width_sand : (ground == 2 ? rim_width_grass : rim_width_dirt);
+	float rim_noise = shore_wobble(pixel * 1.9 + vec2(31.0, 5.0)) * rim_width_variation;
+	float rim = rim_width > 0.0 ? max(0.0, rim_width + rim_noise) : 0.0;
+	// Distance from the moving water edge, which lies just beyond the sandy rim.
+	float level = coast - rim + shore_wave;
+	bool on_rim = level < 0.0;
+	if (on_rim && rim_width <= 0.0) {
+		discard; // Receding wave on a shore without rim: show the wet ground.
+	}
+	level = max(level, 0.0);
 	// Same meaning as the former mask: r = closeness to the shore, a = coverage.
 	float closeness = 1.0 - smoothstep(SHORE_LINE, SHORE_LINE + shore_depth_width, level);
 	vec4 mask = vec4(vec3(closeness), 1.0) * sprite_modulate;
@@ -93,7 +117,11 @@ void fragment() {
 		/ foam_quantize_amount;
 	vec4 edge = vec4(foam_color.rgb, foam * foam_color.a);
 	color = mix(color, edge, edge.a);
+	float line = (1.0 - step(edge_line_width, level)) * edge_line_color.a;
+	color = vec4(mix(color.rgb, edge_line_color.rgb, line), max(color.a, line));
 	float depth = 1.0 - smoothstep(0.02, 0.65, mask.r);
 	float opacity = mix(color.a, max(color.a, deep_water_opacity), depth);
-	COLOR = vec4(color.rgb, opacity * mask.a);
+	vec4 rim_shade = rim_color;
+	rim_shade.rgb *= coast < rim_dry_width ? rim_dry_brightness : 1.0;
+	COLOR = on_rim ? rim_shade * sprite_modulate : vec4(color.rgb, opacity * mask.a);
 }

@@ -47,15 +47,15 @@ shore_field_size={
 "type": "vec2",
 "value": Vector2(1, 1)
 }
-shore_cell_size={
+shore_texel_size={
 "type": "float",
-"value": 32.0
+"value": 16.0
 }
 shore_roughness={
 "type": "float",
-"value": 8.0
+"value": 3.0
 }
 shore_noise_scale={
 "type": "float",
-"value": 0.03
+"value": 0.04
 }

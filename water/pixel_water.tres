@@ -43,9 +43,9 @@ seamless = true
 
 [resource]
 shader = ExtResource("1_td3tm")
-shader_parameter/water_color = Color(0.33, 0.39, 0.37, 0.35)
+shader_parameter/water_color = Color(0.3, 0.39, 0.41, 0.35)
 shader_parameter/deep_water_opacity = 0.55
-shader_parameter/shallow_color = Color(0.7, 0.71, 0.64, 0.32)
+shader_parameter/shallow_color = Color(0.7, 0.71, 0.62, 0.42)
 shader_parameter/shallow_start = 0.45
 shader_parameter/shallow_end = 0.85
 shader_parameter/caustic_texture_scale = 0.0055

@@ -80,7 +80,7 @@ func _ready() -> void:
 ## Rebuilds all display layers from the WorldGrid.
 func rebuild_display() -> void:
 	rebuild_water_substrate()
-	_shore_field.rebuild(world_grid, is_water)
+	_shore_field.rebuild(world_grid, is_water, get_ground)
 	for layer in [
 		display_dirt,
 		display_sand,
@@ -109,16 +109,21 @@ func is_water(cell: Vector2i) -> bool:
 	return get_terrain(cell) == Terrain.WATER
 
 
+## Land terrain of a cell; water cells return the terrain of their nearest bank.
+func get_ground(cell: Vector2i) -> int:
+	var terrain := get_terrain(cell)
+	if terrain == Terrain.WATER:
+		return _water_substrate.get(cell, Terrain.SAND)
+	return terrain
+
+
 ## Whether a world cell counts as filled for a display layer. Layers stack:
 ## the dirt layer is filled by dirt, sand and grass, the sand layer by sand and
 ## grass. Water cells use the terrain of their nearest bank for the land layers.
 func is_cell_filled(cell: Vector2i, layer_terrain: int) -> bool:
-	var terrain := get_terrain(cell)
 	if layer_terrain == Terrain.WATER:
-		return terrain == Terrain.WATER
-	if terrain == Terrain.WATER:
-		terrain = _water_substrate.get(cell, Terrain.SAND)
-	return terrain >= layer_terrain
+		return is_water(cell)
+	return get_ground(cell) >= layer_terrain
 
 
 func is_beside_water(cell: Vector2i) -> bool:
