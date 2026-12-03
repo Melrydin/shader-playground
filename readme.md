@@ -20,6 +20,12 @@ lake in dirt gets no sand beach.
 `terrain_texture.gdshader` replaces the red areas of the mask atlases with a
 texture sampled in world space, so the pattern runs across tile borders.
 
+Select a terrain layer's **Material** in the Inspector to preview its repeating
+texture. Use **Texture Scale** for manual scaling, or enable
+**Automatic Texture Scale** and set **Pixels per World Unit**. The shader reads
+the texture dimensions automatically. A 128 × 128 texture at 2 pixels per
+world unit repeats every 64 world units in both directions.
+
 ## Water and shoreline
 
 The shoreline is not taken from tile masks. `water/shore_field.gd` builds a small
