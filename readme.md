@@ -113,9 +113,9 @@ riverbed and water.
   6 pixels off the shore. Now and then they touch the surface (one small ring)
   or jump out (`Jump Chance`): a lit fish above the water with a ring on
   take-off and landing. Each fish picks a sprite from `Fish Textures` (facing right);
-  an empty list draws the silhouette. It uses five 24-pixel koi drafts from
-  PixelLab, reduced to four colours (`koi_*_draft.png`; the originals are
-  `koi_*_raw.png`). `water/fish/drafts/` also holds older 32/24/16 drafts.
+  an empty list draws the silhouette. It uses five 24-pixel koi from PixelLab,
+  reduced to four colours, cut from `water/fish/drafts/koi_sheet.png` (five
+  24 x 24 cells, edit it in Aseprite; the originals are `koi_*_raw.png`). `water/fish/drafts/` also holds older 32/24/16 drafts.
 - **FallingLeaves** (`objects/leaves/falling_leaves.gd`) lets `Leaves per Second`
   two-pixel leaves come loose from the crowns of visible trees. They flutter
   down, drift with the WindController and land up to `Landing Spread` pixels
