@@ -90,7 +90,11 @@ Terrain is built once in `_ready()` (~0.24 s for 100 × 100 cells).
 
 ## Credits
 
+The four examples below are MIT-licensed. Their copyright notices and license
+text are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). Include this file
+alongside the exported game in each release download.
+
 - [jess-hammer/dual-grid-tilemap-system-godot](https://github.com/jess-hammer/dual-grid-tilemap-system-godot) – dual-grid layout
 - [jess-hammer/repeated-texture-on-tilemap-demo-godot](https://github.com/jess-hammer/repeated-texture-on-tilemap-demo-godot) – world-space terrain texture
-- [jess-hammer/tree-and-foliage-wind-shader-godot](https://github.com/jess-hammer/tree-and-foliage-wind-shader-godot) – foliage wind (MIT, `objects/wind/LICENSE-foliage-wind.txt`)
-- [jess-hammer/2d-pixel-water-shader-godot](https://github.com/jess-hammer/2d-pixel-water-shader-godot) – water shader (MIT, `water/LICENSE-pixel-water.txt`)
+- [jess-hammer/tree-and-foliage-wind-shader-godot](https://github.com/jess-hammer/tree-and-foliage-wind-shader-godot) – foliage wind
+- [jess-hammer/2d-pixel-water-shader-godot](https://github.com/jess-hammer/2d-pixel-water-shader-godot) – water shader

@@ -3,7 +3,7 @@ render_mode blend_mix;
 
 #include "res://water/shore_field.gdshaderinc"
 
-// Port of jess-hammer's MIT VisualShader. See LICENSE-pixel-water.txt.
+// Port of jess-hammer's MIT VisualShader. See THIRD_PARTY_NOTICES.txt in the project root.
 // Reference effects with an optional depth opacity; GLES-compatible a*b+c.
 uniform vec4 water_color : source_color = vec4(0.552941, 0.549020, 0.552941, 0.796078);
 uniform float deep_water_opacity : hint_range(0.0, 1.0) = 0.0;
