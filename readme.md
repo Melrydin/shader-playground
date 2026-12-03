@@ -45,7 +45,8 @@ only), a pale line where the water starts, a light shallow band, then deep water
   neighbouring ground, by default only on grass; its alpha keeps it subtle),
   `Edge Dither` for ragged, interlocking band edges, edge line
   (`Edge Line Color`, `Edge Line Width`), surface colour, caustics, foam and a
-  gentle wave that washes over the rim.
+  gentle wave that washes over the rim. `See Through` clears the deep water
+  towards the middle so fish show through; surface light stays.
 - `riverbed` – pebble bed visible through shallow water.
 - `shore_bank` – multiplies the ground (`blend_mul`) to darken it like wet soil.
 
