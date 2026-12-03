@@ -42,7 +42,7 @@ const JUMP_Z_INDEX := 3
 ## below the surface, all of them in turn over the jump.
 @export var frames: Array[Texture2D] = []
 ## Tint of the sprite below the surface; the water layer above dims it further.
-@export var underwater_modulate := Color(0.8, 0.9, 0.95, 0.95)
+@export var underwater_modulate := Color(0.8, 0.9, 0.95, 0.85)
 
 var random := RandomNumberGenerator.new()
 

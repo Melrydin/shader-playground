@@ -8,7 +8,7 @@ render_mode blend_mix;
 uniform vec4 water_color : source_color = vec4(0.552941, 0.549020, 0.552941, 0.796078);
 uniform float deep_water_opacity : hint_range(0.0, 1.0) = 0.0;
 // Clears deep water towards the middle, so fish below the surface show through.
-uniform float see_through : hint_range(0.0, 1.0) = 0.4;
+uniform float see_through : hint_range(0.0, 1.0) = 0.2;
 // Light tint in the shallow shore band; alpha 0 disables it.
 uniform vec4 shallow_color : source_color = vec4(0.62, 0.62, 0.54, 0.0);
 uniform float shallow_start : hint_range(0.0, 1.0) = 0.25;
