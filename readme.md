@@ -173,14 +173,15 @@ batched objects draws above or below all of them together. Turn off
 Target: stable 120 FPS (99th percentile frame time ≤ 8.33 ms) on the whole map
 with heavy rain, fish and reflections. Measured with `benchmark/benchmark.tscn`
 (below): 1280 × 720, VSync off, RTX 5070, 100 × 100 cells with 17 % water,
-10 000 trees, heavy rain at full strength, 6 fish, falling leaves, day/night
-cycle running. Median of 3 runs of 20 s per view:
+10 000 trees, heavy rain at full strength, 6 fish, falling leaves, and a whole
+day/night cycle per view (dawn to dawn in the 20 s of measuring). Median of 3
+runs of 20 s per view:
 
 | View | Avg FPS | p99 frame time | p99 FPS | Render CPU | GPU |
 |---|---:|---:|---:|---:|---:|
-| 1:1 | 545 | 2.51 ms | 398 | 1.7 ms | 0.6 ms |
-| Zoom 0.5 | 335 | 3.68 ms | 272 | 2.8 ms | 0.5 ms |
-| Whole map (zoom 0.225) | 240 | 4.95 ms | 202 | 4.0 ms | 0.4 ms |
+| 1:1 | 570 | 2.17 ms | 461 | 1.6 ms | 0.6 ms |
+| Zoom 0.5 | 357 | 3.22 ms | 310 | 2.6 ms | 0.6 ms |
+| Whole map (zoom 0.225) | 246 | 4.56 ms | 219 | 3.9 ms | 0.5 ms |
 
 Before this pass the whole map reached 75 FPS (p99 15.3 ms). What it took:
 
@@ -202,10 +203,13 @@ percentile frame time and the FPS that frame time allows, and saves the table to
 command line:
 
 ```
-godot --path . res://benchmark/benchmark.tscn -- trees=10000 map_width=100 map_height=100 water=0.17 rain=heavy_rain intensity=1 zooms=1,0.5,0.225 warmup=2 measure=10 seed=1
+godot --path . res://benchmark/benchmark.tscn -- trees=10000 map_width=100 map_height=100 water=0.17 rain=heavy_rain intensity=1 zooms=1,0.5,0.225 warmup=2 measure=10 seed=1 day_night=1 day_seconds=0 start_hour=6
 ```
 
-`rain` takes a preset name from `environment/rain_presets/` or `none`.
+`rain` takes a preset name from `environment/rain_presets/` or `none`. The
+day/night cycle restarts at `start_hour` for every view; `day_seconds=0` makes
+one game day as long as the measuring time, so each view covers dawn, noon,
+dusk and night. `day_night=0` keeps the time at `start_hour`.
 
 Besides the rain, `fish=`, `reflections=0` and `leaves=0` switch features to
 see what each costs. The table adds render CPU and GPU time, draw calls and

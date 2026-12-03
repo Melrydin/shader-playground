@@ -4,8 +4,8 @@ extends Node2D
 ## prints average FPS, the 99th percentile frame time and the FPS it allows.
 ##
 ## Every setting below can also be given on the command line after `--`, e.g.
-## `-- trees=5000 map_width=50 rain=shower zooms=1,0.5 measure=5`; rain=none
-## turns the rain off.
+## `-- trees=5000 map_width=50 rain=shower zooms=1,0.5 measure=5 day_night=0`;
+## rain=none turns the rain off.
 
 const WORLD_SCENE := preload("res://world/dual_grid.tscn")
 const TREE_SCENE := preload("res://objects/tree/tree.tscn")
@@ -28,6 +28,9 @@ const ARGUMENTS := {
 	"fish": "fish_count",
 	"reflections": "reflections_enabled",
 	"leaves": "leaves_enabled",
+	"day_night": "day_night_enabled",
+	"day_seconds": "day_seconds",
+	"start_hour": "start_hour",
 }
 const METRICS: Array[String] = ["render_cpu", "render_gpu", "draw_calls", "objects"]
 
@@ -49,6 +52,15 @@ const METRICS: Array[String] = ["render_cpu", "render_gpu", "draw_calls", "objec
 @export var reflections_enabled: bool = true
 @export var leaves_enabled: bool = true
 
+@export_group("Day and night")
+## Off: the time stays at start_hour.
+@export var day_night_enabled: bool = true
+## Real seconds for one game day; 0 = the measuring time, so every view sees a
+## whole day: long shadows at dawn and dusk, moonlight at night.
+@export_range(0.0, 3600.0, 1.0) var day_seconds: float = 0.0
+## Time of day when each view starts measuring.
+@export_range(0.0, 24.0, 0.25) var start_hour: float = 6.0
+
 @export_group("Measurement")
 ## One measurement per zoom; 1 = 1:1, smaller shows more of the map.
 @export var view_zooms: Array[float] = [1.0, 0.5, 0.225]
@@ -67,6 +79,7 @@ var _frame_times := PackedFloat64Array()
 var _metric_totals: Dictionary[String, float] = {}
 var _report: Array[String] = []
 var _rain: Rain
+var _day_night: DayNightCycle
 
 
 func _ready() -> void:
@@ -87,6 +100,7 @@ func _ready() -> void:
 	add_child(_camera)
 	_camera.make_current()
 	_set_up_rain(world)
+	_day_night = world.find_child("DayNightCycle", true, false) as DayNightCycle
 	_report.append(_get_header())
 	_start_view(0)
 
@@ -119,7 +133,7 @@ func _add_metrics() -> void:
 # as heavy rain, so it refuses to report anything.
 func _has_required_nodes(world: Node) -> bool:
 	var missing: Array[String] = []
-	for node_name: String in ["Rain", "WeatherCycle", "FishSchool"]:
+	for node_name: String in ["Rain", "WeatherCycle", "FishSchool", "DayNightCycle"]:
 		if world.find_child(node_name, true, false) == null:
 			missing.append(node_name)
 	if not missing.is_empty():
@@ -246,9 +260,25 @@ func _start_view(index: int) -> void:
 	_camera.zoom = Vector2.ONE * view_zooms[index]
 	_camera.position = Vector2(map_width, map_height) * _tile_size * 0.5
 	_elapsed = 0.0
+	_reset_day_night()
 	_frame_times.clear()
 	_metric_totals.clear()
 	_last_ticks = Time.get_ticks_usec()
+
+
+# The warmup runs before start_hour, so the measured day starts there.
+func _reset_day_night() -> void:
+	_day_night.cycle_running = day_night_enabled
+	_day_night.cycle_duration = _get_day_seconds()
+	var warmup_hours := (
+		warmup_seconds * 24.0 / _day_night.cycle_duration if day_night_enabled else 0.0
+	)
+	_day_night.time_of_day = start_hour - warmup_hours
+
+
+# DayNightCycle runs no faster than one day in 10 seconds.
+func _get_day_seconds() -> float:
+	return maxf(day_seconds if day_seconds > 0.0 else measure_seconds, 10.0)
 
 
 func _finish_view() -> void:
@@ -298,8 +328,13 @@ func _format_result(view_name: String, frame_times: PackedFloat64Array) -> Strin
 func _get_header() -> String:
 	var size := DisplayServer.window_get_size()
 	var rain_name := rain_preset.display_name if rain_preset != null else "no rain"
+	var day_text := (
+		"day/night: one day in %.0f s from %.1f h" % [_get_day_seconds(), start_hour]
+		if day_night_enabled
+		else "day/night off at %.1f h" % start_hour
+	)
 	var setup := (
-		"Benchmark: %d x %d cells, %.0f %% water, %d trees, %s at %.2f, %d x %d, VSync off, %s"
+		"Benchmark: %d x %d cells, %.0f %% water, %d trees, %s at %.2f, %s, %d x %d, VSync off, %s"
 		% [
 			map_width,
 			map_height,
@@ -307,6 +342,7 @@ func _get_header() -> String:
 			tree_count,
 			rain_name,
 			rain_intensity,
+			day_text,
 			size.x,
 			size.y,
 			RenderingServer.get_video_adapter_name(),
