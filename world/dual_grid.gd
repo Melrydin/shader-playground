@@ -1,3 +1,4 @@
+class_name DualGrid
 extends Node2D
 ## Dual-grid terrain.
 ##
@@ -22,6 +23,7 @@ enum DisplaySource {
 	WATER_BANK = 4,
 }
 
+const GROUP := &"dual_grids"
 const WORLD_SOURCE_ID := 0
 const WORLD_ATLAS_TO_TERRAIN := {
 	Vector2i(0, 0): Terrain.GRASS,
@@ -73,9 +75,21 @@ var _shore_field := ShoreField.new()
 @onready var display_riverbed: TileMapLayer = $GridContainer/DisplayRiverbed
 
 
+func _enter_tree() -> void:
+	add_to_group(GROUP)
+
+
 func _ready() -> void:
 	rebuild_display()
 	world_grid.hide()
+
+
+static func find_in_tree(tree: SceneTree) -> DualGrid:
+	return tree.get_first_node_in_group(GROUP) as DualGrid
+
+
+func is_water_at(world_position: Vector2) -> bool:
+	return is_water(world_grid.local_to_map(world_grid.to_local(world_position)))
 
 
 func rebuild_display() -> void:
@@ -97,6 +111,7 @@ func rebuild_display() -> void:
 			display_cells[world_cell + offset] = true
 	for display_cell in display_cells:
 		update_display_cell(display_cell)
+	get_tree().call_group(WaterReflection.GROUP, "update_water_visibility")
 
 
 func get_terrain(cell: Vector2i) -> int:

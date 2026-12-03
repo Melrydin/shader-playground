@@ -74,6 +74,20 @@ the same values share one material copy, so they batch. Per-object settings
 override the controllers when `Follow Day Night Cycle` / `Follow Wind Controller`
 are off.
 
+### Water reflections
+
+Every world object has a **WaterReflection** node: a mirror image of the sprite,
+flipped at the shadow's **Foot Pixel**, with the same wind sway. The shader
+(`objects/reflection/water_reflection.gdshader`) draws it only where the shore
+field says water (`Shore Inset` pixels from the coast) and fades it out in a few
+dithered steps over `Reflection Length` pixels below the foot. Waves shift whole
+rows sideways by whole pixels (`Wave Shift`, `Wave Shift Far`, `Wave Rows`,
+`Wave Length`, `Wave Speed`), so the image moves without blurring.
+
+Only objects above water reflect into it, as in a top-down view. On start, each
+reflection checks for water below it and hides itself otherwise, so trees far
+from water cost nothing. Turn off **Hide Without Water** for objects that move.
+
 **ObjectContainer** (`objects/y_sort_strips.gd`) is a Y-sorted container in the
 editor. At runtime it moves its objects into horizontal strips (`Strip Height`,
 default one tile row), each Y-sorted on its own and ordered top to bottom. The

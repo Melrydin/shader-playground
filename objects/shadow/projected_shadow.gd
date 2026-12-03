@@ -3,19 +3,12 @@ class_name ProjectedShadow
 extends Sprite2D
 ## Ground shadow of a world object. The shaders skew and bend it with the values
 ## DayNightCycle and WindController publish as global shader parameters; this node
-## only hands them what is fixed per object.
-##
-## Those values are material uniforms, not instance uniforms: instance uniforms
-## live in a fixed-size buffer that holds only ~255 canvas items in the
-## Compatibility renderer. Objects with equal values share one material copy, so
-## they also batch.
+## only hands them what is fixed per object (see SharedMaterialCache).
+
+## The foot anchor, wind parameters or wind padding changed.
+signal refreshed
 
 const GROUP := &"projected_shadows"
-const EDITOR_SYNC_INTERVAL_MILLISECONDS := 500
-
-# [base material id, parameters] -> {material, base, parameters}.
-static var _material_cache: Dictionary = {}
-static var _last_editor_sync_milliseconds := 0
 
 @export_node_path("Sprite2D") var source_sprite_path := NodePath("../Sprite2D")
 
@@ -87,6 +80,10 @@ static var _last_editor_sync_milliseconds := 0
 		shadow_width = maxf(value, 0.1)
 		refresh()
 
+var foot_anchor := Vector2.INF
+var wind_parameters: Dictionary = {}
+var wind_padding := 0.0
+
 var _day_night_cycle: DayNightCycle
 var _wind_controller: WindController
 var _source_sprite: Sprite2D
@@ -117,7 +114,7 @@ func _exit_tree() -> void:
 
 
 func _process(_delta: float) -> void:
-	_sync_cache_with_bases()
+	SharedMaterialCache.sync_with_bases()
 
 
 func connect_controllers() -> void:
@@ -139,16 +136,20 @@ func refresh() -> void:
 	if _source_sprite == null or anchor == Vector2.INF:
 		return
 	_place_on_foot(anchor)
-	var wind_parameters := _build_wind_parameters(anchor)
-	var projection_parameters := _build_projection_parameters(wind_parameters)
+	var wind := _build_wind_parameters(anchor)
+	var projection_parameters := _build_projection_parameters(wind)
 	var padding := _calculate_wind_padding()
 	var reach := _calculate_shadow_reach(anchor, padding)
-	var values := [wind_parameters, projection_parameters, padding, reach]
+	var values := [wind, projection_parameters, padding, reach]
 	if values == _applied_values:
 		return
 	_applied_values = values
-	_apply_shared_materials(wind_parameters, projection_parameters)
+	_apply_shared_materials(wind, projection_parameters)
 	_apply_culling_rects(padding, reach)
+	foot_anchor = anchor
+	wind_parameters = wind
+	wind_padding = padding
+	refreshed.emit()
 
 
 func _sync_texture_with_source() -> void:
@@ -191,8 +192,8 @@ func _build_wind_parameters(anchor: Vector2) -> Dictionary:
 	return parameters
 
 
-func _build_projection_parameters(wind_parameters: Dictionary) -> Dictionary:
-	var parameters := wind_parameters.duplicate()
+func _build_projection_parameters(wind: Dictionary) -> Dictionary:
+	var parameters := wind.duplicate()
 	(
 		parameters
 		. merge(
@@ -237,21 +238,13 @@ func _calculate_shadow_reach(anchor: Vector2, padding: float) -> float:
 	return (anchor_height + padding) * longest / anchor_height + (widest + padding) * shadow_width
 
 
-func _apply_shared_materials(
-	wind_parameters: Dictionary, projection_parameters: Dictionary
-) -> void:
+func _apply_shared_materials(wind: Dictionary, projection_parameters: Dictionary) -> void:
 	_shared_materials = [
-		_get_shared_material(_source_sprite.material, wind_parameters),
-		_get_shared_material(material, projection_parameters),
+		SharedMaterialCache.get_shared_material(_source_sprite.material, wind),
+		SharedMaterialCache.get_shared_material(material, projection_parameters),
 	]
-	var sprites: Array[Sprite2D] = [_source_sprite, self]
-	for index in sprites.size():
-		# Set on the RenderingServer only, so the saved `material` property (and
-		# the scene in the editor) stays untouched.
-		if _shared_materials[index] != null:
-			RenderingServer.canvas_item_set_material(
-				sprites[index].get_canvas_item(), _shared_materials[index].get_rid()
-			)
+	SharedMaterialCache.apply_to(_source_sprite, _shared_materials[0])
+	SharedMaterialCache.apply_to(self, _shared_materials[1])
 
 
 # The shaders draw outside the sprite rects, which the CPU would otherwise cull
@@ -263,57 +256,6 @@ func _apply_culling_rects(padding: float, reach: float) -> void:
 	RenderingServer.canvas_item_set_custom_rect(
 		get_canvas_item(), true, Rect2(-reach, -reach, reach * 2.0, reach * 2.0)
 	)
-
-
-static func _get_shared_material(base: Material, parameters: Dictionary) -> Material:
-	var shader_material := base as ShaderMaterial
-	if shader_material == null:
-		return base
-	var key := [shader_material.get_instance_id(), parameters]
-	var entry: Dictionary = _material_cache.get(key, {})
-	if not entry.is_empty():
-		return entry.material
-	_prune_unused_materials()
-	var copy: ShaderMaterial = shader_material.duplicate()
-	for parameter: StringName in parameters:
-		copy.set_shader_parameter(parameter, parameters[parameter])
-	_material_cache[key] = {"material": copy, "base": shader_material, "parameters": parameters}
-	return copy
-
-
-static func _prune_unused_materials() -> void:
-	for key: Array in _material_cache.keys():
-		var cached: ShaderMaterial = _material_cache[key].material
-		# One reference is the cache's, one is `cached`.
-		if cached.get_reference_count() <= 2:
-			_material_cache.erase(key)
-
-
-# ShaderMaterial does not emit `changed` for parameter edits, so in the editor the
-# copies have to be compared with their base materials.
-static func _sync_cache_with_bases() -> void:
-	var now := Time.get_ticks_msec()
-	if now - _last_editor_sync_milliseconds < EDITOR_SYNC_INTERVAL_MILLISECONDS:
-		return
-	_last_editor_sync_milliseconds = now
-	for entry: Dictionary in _material_cache.values():
-		_sync_copy_with_base(entry.material, entry.base, entry.parameters)
-
-
-static func _sync_copy_with_base(
-	copy: ShaderMaterial, base: ShaderMaterial, own_parameters: Dictionary
-) -> void:
-	if copy.shader != base.shader:
-		copy.shader = base.shader
-		for parameter: StringName in own_parameters:
-			copy.set_shader_parameter(parameter, own_parameters[parameter])
-	if base.shader == null:
-		return
-	for uniform: Dictionary in base.shader.get_shader_uniform_list():
-		var parameter: StringName = uniform.name
-		var value: Variant = base.get_shader_parameter(parameter)
-		if not own_parameters.has(parameter) and copy.get_shader_parameter(parameter) != value:
-			copy.set_shader_parameter(parameter, value)
 
 
 # Vector2.INF while there is no usable texture.
