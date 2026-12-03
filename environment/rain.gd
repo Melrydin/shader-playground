@@ -37,9 +37,12 @@ class Drop:
 
 @export_group("Drops")
 @export_range(50.0, 1500.0, 10.0) var fall_speed: float = 420.0
-## Length and width in pixels for the smallest and the biggest drop.
+## Width in pixels for the smallest and the biggest drop: 1-2 are dots, from 3
+## on the drop becomes a bun with a domed top and a flat bottom.
+@export var drop_width := Vector2(1.0, 4.0)
+## Length of the faint streak above each drop, and how visible it is (0 = none).
 @export var drop_length := Vector2(2.0, 8.0)
-@export var drop_width := Vector2(1.0, 2.0)
+@export_range(0.0, 1.0, 0.01) var trail_opacity: float = 0.2
 ## Sideways pixels per pixel of fall, and how much single drops stray from it.
 @export_range(-1.0, 1.0, 0.01) var slant: float = 0.12
 @export_range(0.0, 0.3, 0.01) var slant_spread: float = 0.04
@@ -59,6 +62,7 @@ var _drops: Array[Drop] = []
 var _splashes: Array[Vector4] = []
 var _random := RandomNumberGenerator.new()
 var _gust_noise := FastNoiseLite.new()
+var _atlas := RaindropAtlas.new()
 var _clock := 0.0
 
 
@@ -76,6 +80,7 @@ func apply_preset(rain_preset: RainPreset) -> void:
 	fall_speed = rain_preset.fall_speed
 	drop_length = rain_preset.drop_length
 	drop_width = rain_preset.drop_width
+	trail_opacity = rain_preset.trail_opacity
 	drop_color = rain_preset.drop_color
 	ring_radius = rain_preset.ring_radius
 	ring_seconds = rain_preset.ring_seconds
@@ -95,6 +100,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	_atlas.update(drop_color, trail_opacity, slant)
 	for drop in _drops:
 		_draw_drop(drop)
 	for splash in _splashes:
@@ -102,17 +108,12 @@ func _draw() -> void:
 
 
 func _draw_drop(drop: Drop) -> void:
-	var length := lerpf(drop_length.x, drop_length.y, drop.size)
-	var width := maxf(roundf(lerpf(drop_width.x, drop_width.y, drop.size)), 1.0)
-	var color := Color(drop_color, drop_color.a * lerpf(0.45, 1.0, drop.size))
-	# A thick line is centred on its path: odd widths sit on pixel centres, even
-	# ones on pixel edges, so the streak covers whole pixels either way.
-	var head := drop.position.round() + Vector2.ONE * (0.5 if fmod(width, 2.0) == 1.0 else 0.0)
-	var tail := head - (drop.direction * length).round()
-	if width <= 1.0:
-		draw_line(tail, head, color)
-	else:
-		draw_line(tail, head, color, width)
+	var width := roundi(lerpf(drop_width.x, drop_width.y, drop.size))
+	var trail := roundi(lerpf(drop_length.x, drop_length.y, drop.size))
+	var corner := drop.position.round() - Vector2(RaindropAtlas.ANCHOR)
+	var area := Rect2(corner, RaindropAtlas.CELL_SIZE)
+	var shade := Color(1.0, 1.0, 1.0, lerpf(0.55, 1.0, drop.size))
+	draw_texture_rect_region(_atlas.texture, area, _atlas.get_region(width, trail), shade)
 
 
 # Small drops leave one pixel, big ones a pair that flies apart.

@@ -120,9 +120,12 @@ riverbed and water.
   colour and rings. `environment/rain_presets/` holds `drizzle`, `shower` and
   `heavy_rain`. Set one as Rain's `Preset`, or list several in WeatherCycle's
   `Presets`: each shower then picks one at random and takes its peak and length
-  from it. Drop width grows with drop size, so big drops are 2–3 pixels wide.
-  About 90 % of `Maximum Drops` are in the air at full intensity; heavy rain
-  (about 3500 drops) costs about 1.7 ms of process time on the test machine.
+  from it. Drops are drawn as pixel buns, the shape real falling drops have:
+  domed and lit on top, flat underneath. `Drop Width` 1–2 gives dots, 3–5 buns;
+  a faint streak above (`Drop Length`, `Trail Opacity`) shows the fall.
+  `environment/raindrop_atlas.gd` bakes every shape into one texture, so each
+  drop is one batched draw command (heavy rain: about 0.4 ms render CPU).
+  About 90 % of `Maximum Drops` are in the air at full intensity.
 - **FishSchool** puts `Fish Count` fish (`water/fish/fish.gd`) on random water
   spots. They swim under the water layer and keep half their sprite size
   plus `Shore Margin` pixels off the shore in eight directions; they only spawn
