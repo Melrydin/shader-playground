@@ -58,7 +58,7 @@ func build(parent: Node2D, margin: float) -> void:
 func _create_multimesh(rect: Rect2, transforms: Array) -> MultiMesh:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_2D
-	multimesh.mesh = _get_quad(rect)
+	multimesh.mesh = get_quad(rect)
 	multimesh.instance_count = transforms.size()
 	for index in transforms.size():
 		multimesh.set_instance_transform_2d(index, transforms[index])
@@ -73,7 +73,7 @@ func _get_bounds(rect: Rect2, transforms: Array) -> Rect2:
 
 
 # Same corners and UVs as the Sprite2D it replaces.
-static func _get_quad(rect: Rect2) -> ArrayMesh:
+static func get_quad(rect: Rect2) -> ArrayMesh:
 	if _meshes.has(rect):
 		return _meshes[rect]
 	var arrays := []

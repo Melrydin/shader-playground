@@ -1,24 +1,29 @@
 class_name Rain
 extends Node2D
-## Falling raindrops over the visible area. Each drop has its own size, which
-## sets its length, speed and brightness and the splash or ring it leaves. The
-## rain comes in slow gusts, so it never falls evenly. The strength goes out as
-## the global shader parameter global_rain_intensity for the reflections.
+## Raindrops over the visible area, drawn entirely on the GPU: one MultiMesh
+## instance per drop, its size, fall, landing spot and timing worked out in
+## rain_drop.gdshaderinc. A second MultiMesh with the same instances draws the
+## ring on water or splash on land where each drop lands. This node only feeds
+## the shaders the view, the drop count and the look, so ten thousand drops cost
+## no more CPU time than ten.
+##
+## The rain comes in slow gusts, so it never falls evenly. The strength goes out
+## as the global shader parameter global_rain_intensity for the reflections.
 
 const GLOBAL_INTENSITY := &"global_rain_intensity"
+const DROPS_SHADER := preload("res://environment/rain_drops.gdshader")
+const IMPACTS_SHADER := preload("res://environment/rain_impacts.gdshader")
 const VIEW_MARGIN := 32.0
-# Small drops are far more common than big ones.
+const CELL_SIZE := 96.0
+# Rings and splashes lie on the ground: above water and reflections, below objects.
+const IMPACT_Z_INDEX := 5
+const MAXIMUM_INSTANCES := 200000
+const CULL_EXTENT := 1.0e6
+# Must match RAIN_SIZE_EXPONENT, RAIN_PERIOD_SLACK and RAIN_SPEED_RANGE in
+# rain_drop.gdshaderinc. Small drops are far more common than big ones.
 const SIZE_EXPONENT := 2.2
-
-
-class Drop:
-	var position := Vector2.ZERO
-	var direction := Vector2.DOWN
-	var fall_left := 0.0
-	var speed := 0.0
-	# 0 = drizzle droplet, 1 = the biggest drop.
-	var size := 0.0
-
+const PERIOD_SLACK := 0.5
+const SPEED_RANGE := Vector2(0.7, 1.15)
 
 ## Copies its values onto this node when set; edit the fields below afterwards
 ## to fine-tune without changing the preset file.
@@ -57,19 +62,22 @@ class Drop:
 
 var _current_intensity := 0.0
 var _published_intensity := -1.0
-var _drops: Array[Drop] = []
-# xy = position, z = seconds left, w = drop size.
-var _splashes: Array[Vector4] = []
 var _random := RandomNumberGenerator.new()
 var _gust_noise := FastNoiseLite.new()
 var _atlas := RaindropAtlas.new()
 var _clock := 0.0
+var _drop_batch: MultiMeshInstance2D
+var _impact_batch: MultiMeshInstance2D
 
 
 func _ready() -> void:
 	_random.randomize()
 	_gust_noise.seed = _random.randi()
 	_gust_noise.frequency = 1.0
+	_drop_batch = _create_batch(DROPS_SHADER)
+	_impact_batch = _create_batch(IMPACTS_SHADER)
+	_impact_batch.z_as_relative = false
+	_impact_batch.z_index = IMPACT_Z_INDEX
 
 
 func apply_preset(rain_preset: RainPreset) -> void:
@@ -93,37 +101,12 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	_update_intensity(delta)
-	_spawn_drops()
-	_update_drops(delta)
-	_update_splashes(delta)
-	queue_redraw()
-
-
-func _draw() -> void:
 	_atlas.update(drop_color, trail_opacity, slant)
-	for drop in _drops:
-		_draw_drop(drop)
-	for splash in _splashes:
-		_draw_splash(Vector2(splash.x, splash.y).round(), splash.w)
-
-
-func _draw_drop(drop: Drop) -> void:
-	var width := roundi(lerpf(drop_width.x, drop_width.y, drop.size))
-	var trail := roundi(lerpf(drop_length.x, drop_length.y, drop.size))
-	var corner := drop.position.round() - Vector2(RaindropAtlas.ANCHOR)
-	var area := Rect2(corner, RaindropAtlas.CELL_SIZE)
-	var shade := Color(1.0, 1.0, 1.0, lerpf(0.55, 1.0, drop.size))
-	draw_texture_rect_region(_atlas.texture, area, _atlas.get_region(width, trail), shade)
-
-
-# Small drops leave one pixel, big ones a pair that flies apart.
-func _draw_splash(centre: Vector2, size: float) -> void:
-	if size < 0.45:
-		draw_rect(Rect2(centre, Vector2.ONE), splash_color)
-		return
-	var spread := 1.0 if size < 0.8 else 2.0
-	draw_rect(Rect2(centre + Vector2(-spread, -1.0), Vector2.ONE), splash_color)
-	draw_rect(Rect2(centre + Vector2(spread, -1.0), Vector2.ONE), splash_color)
+	_drop_batch.texture = _atlas.texture
+	var count := _get_instance_count()
+	for batch: MultiMeshInstance2D in [_drop_batch, _impact_batch]:
+		_set_instance_count(batch.multimesh, count)
+		_push_parameters(batch.material as ShaderMaterial)
 
 
 func _update_intensity(delta: float) -> void:
@@ -138,64 +121,67 @@ func _update_intensity(delta: float) -> void:
 		RenderingServer.global_shader_parameter_set(GLOBAL_INTENSITY, published)
 
 
-func _spawn_drops() -> void:
-	var wanted := roundi(maximum_drops * maxf(_published_intensity, 0.0))
-	var missing := wanted - _drops.size()
-	if missing <= 0:
-		return
-	# Fast drops live only a few frames, so most of the gap must refill at once;
-	# the random share keeps them from arriving in step.
-	for _index in ceili(missing * _random.randf_range(0.4, 1.0)):
-		_drops.append(_create_drop())
+func _create_batch(shader: Shader) -> MultiMeshInstance2D:
+	var batch := MultiMeshInstance2D.new()
+	var shader_material := ShaderMaterial.new()
+	shader_material.shader = shader
+	batch.material = shader_material
+	batch.multimesh = MultiMesh.new()
+	batch.multimesh.transform_format = MultiMesh.TRANSFORM_2D
+	batch.multimesh.mesh = StaticBatcher.get_quad(Rect2(0.0, 0.0, 1.0, 1.0))
+	add_child(batch)
+	# The shaders place every drop themselves, so the batch has no useful bounds.
+	var everywhere := Rect2(-CULL_EXTENT, -CULL_EXTENT, CULL_EXTENT * 2.0, CULL_EXTENT * 2.0)
+	RenderingServer.canvas_item_set_custom_rect(batch.get_canvas_item(), true, everywhere)
+	return batch
 
 
-func _update_drops(delta: float) -> void:
-	for index in range(_drops.size() - 1, -1, -1):
-		var drop := _drops[index]
-		var step := drop.speed * delta
-		drop.position += drop.direction * step
-		drop.fall_left -= step
-		if drop.fall_left <= 0.0:
-			_land(drop)
-			_drops.remove_at(index)
+# Grows in steps so a rising intensity does not reallocate every frame.
+func _set_instance_count(multimesh: MultiMesh, count: int) -> void:
+	if multimesh.instance_count < count:
+		multimesh.instance_count = mini(maxi(count * 2, 1024), MAXIMUM_INSTANCES)
+		# New instances start as zero matrices; the shaders need identities.
+		for index in multimesh.instance_count:
+			multimesh.set_instance_transform_2d(index, Transform2D.IDENTITY)
+	multimesh.visible_instance_count = mini(count, multimesh.instance_count)
 
 
-func _update_splashes(delta: float) -> void:
-	for index in range(_splashes.size() - 1, -1, -1):
-		var splash := _splashes[index]
-		splash.z -= delta
-		if splash.z <= 0.0:
-			_splashes.remove_at(index)
-		else:
-			_splashes[index] = splash
-
-
-func _land(drop: Drop) -> void:
-	var world_position := to_global(drop.position)
-	var dual_grid := DualGrid.find_in_tree(get_tree())
-	var ripples := WaterRipples.find_in_tree(get_tree())
-	if dual_grid != null and ripples != null and dual_grid.is_water_at(world_position):
-		var radius := lerpf(ring_radius.x, ring_radius.y, drop.size) * _random.randf_range(0.8, 1.2)
-		var seconds := (
-			lerpf(ring_seconds.x, ring_seconds.y, drop.size) * _random.randf_range(0.8, 1.2)
-		)
-		ripples.spawn(world_position, radius, seconds, false)
-		return
-	var seconds_left := lerpf(0.05, 0.16, drop.size)
-	_splashes.append(Vector4(drop.position.x, drop.position.y, seconds_left, drop.size))
-
-
-func _create_drop() -> Drop:
-	var drop := Drop.new()
-	drop.size = pow(_random.randf(), SIZE_EXPONENT)
-	var drift := slant + _random.randf_range(-slant_spread, slant_spread)
-	drop.direction = Vector2(drift, 1.0).normalized()
-	drop.speed = fall_speed * lerpf(0.7, 1.15, drop.size) * _random.randf_range(0.9, 1.1)
-	drop.fall_left = _random.randf_range(fall_distance_range.x, fall_distance_range.y)
+func _push_parameters(shader_material: ShaderMaterial) -> void:
 	var view := _get_visible_rect().grow(VIEW_MARGIN)
-	var landing := view.position + Vector2(_random.randf(), _random.randf()) * view.size
-	drop.position = landing - drop.direction * drop.fall_left
-	return drop
+	# Drops landing below the view still fall through its bottom edge.
+	view.size.y += fall_distance_range.y
+	var values := {
+		"view_origin": view.position,
+		"view_size": view.size,
+		"cell_size": CELL_SIZE,
+		"fall_speed": fall_speed,
+		"fall_distance_range": fall_distance_range,
+		"slant": slant,
+		"slant_spread": slant_spread,
+		"drop_width": drop_width,
+		"drop_length": drop_length,
+		"ring_radius": ring_radius,
+		"ring_seconds": ring_seconds,
+		"splash_color": splash_color,
+	}
+	for parameter: String in values:
+		shader_material.set_shader_parameter(parameter, values[parameter])
+
+
+# Every instance falls only part of its period; enough instances are drawn that
+# maximum_drops * intensity of them are in the air at any time.
+func _get_instance_count() -> int:
+	var falling := maximum_drops * maxf(_published_intensity, 0.0)
+	return mini(ceili(falling / _get_falling_share()), MAXIMUM_INSTANCES)
+
+
+func _get_falling_share() -> float:
+	var average_size := 1.0 / (1.0 + SIZE_EXPONENT)
+	var average_speed := fall_speed * lerpf(SPEED_RANGE.x, SPEED_RANGE.y, average_size)
+	var average_fall := (fall_distance_range.x + fall_distance_range.y) * 0.5 / average_speed
+	var slowest := fall_speed * SPEED_RANGE.x * 0.9
+	var period := fall_distance_range.y / slowest + ring_seconds.y * 1.2 + PERIOD_SLACK
+	return clampf(average_fall / period, 0.01, 1.0)
 
 
 func _get_visible_rect() -> Rect2:
