@@ -95,14 +95,21 @@ from water cost nothing. Turn off **Hide Without Water** for objects that move.
 instances it as `WaterLife`, after `GridContainer`, so the fish draw between
 riverbed and water.
 
-- **WaterRipples** draws one small quad per ring; `water_ripples.gdshader`
+- **WaterRipples** draws the splash rings of fish and leaves, one small quad
+  per ring; `water_ripples.gdshader`
   draws the ring line in it and keeps it on water only. Rings are squashed
   ellipses one pixel wide that bend a little (`Ring Wobble`), break up as they
   spread (`Ring Gaps`) and fade in three steps. Call
   `WaterRipples.spawn_at(get_tree(), position, size)` for a splash (outer ring,
   then a smaller inner one), or `spawn()` for a single ring of any radius.
-- **Rain** draws falling drops over the visible area. Every drop has its own
-  size, mostly small: it sets length, speed and brightness, the splash on land
+- **Rain** draws falling drops over the visible area entirely on the GPU: each
+  drop is one MultiMesh instance whose size, fall, landing spot and timing
+  `environment/rain_drop.gdshaderinc` works out from the instance, a world cell
+  and the time (`rain_drops.gdshader`); a second MultiMesh with the same
+  instances draws the ring or splash where each drop lands
+  (`rain_impacts.gdshader`). The node only sends the view, the drop count and the
+  look, so the drop count costs no CPU time. Drops belong to world cells and do
+  not move when the camera pans. Every drop has its own size, mostly small: it sets length, speed and brightness, the splash on land
   (one pixel or a pair flying apart) and the ring on water (`Ring Radius`,
   `Ring Seconds`). Slow gusts thin the rain out now and then (`Gust Strength`,
   `Gust Speed`), and drops arrive at random moments, so nothing falls in step.
@@ -151,22 +158,40 @@ draw order stays the same, but sorting is much cheaper. Add moving objects with
 `add_object(node, true)` so they change strips as they move, or call
 `update_object(node)` after moving them.
 
+Once the world is built, ObjectContainer draws the sprites of the objects already
+placed as MultiMesh batches (`objects/static_batcher.gd`): one per strip for the
+objects, one for all shadows and one for all reflections. The renderer's CPU
+cost grows with the number of canvas items, so ten thousand trees with shadows
+and reflections are now a few hundred items. The objects stay nodes (only their
+sprites are hidden), and the shaders see the same `MODEL_MATRIX`, `VERTEX` and
+`UV` as before. Moving objects are never batched; one in the same strip as
+batched objects draws above or below all of them together. Turn off
+`Batch Static Objects` to draw every object as its own node.
+
 ## Performance
 
-Target: stable 120 FPS (99th percentile frame time ≤ 8.33 ms). Stress test at
-1280 × 720, VSync off, RTX 5070: 100 × 100 cells with 17 % water, 10 000 trees,
-day/night cycle running.
+Target: stable 120 FPS (99th percentile frame time ≤ 8.33 ms) on the whole map
+with heavy rain, fish and reflections. Measured with `benchmark/benchmark.tscn`
+(below): 1280 × 720, VSync off, RTX 5070, 100 × 100 cells with 17 % water,
+10 000 trees, heavy rain at full strength, 6 fish, falling leaves, day/night
+cycle running. Median of 3 runs of 20 s per view:
 
-| View | Avg FPS | p99 FPS |
-|---|---:|---:|
-| 1:1 | ~330–370 | ~270–310 |
-| Zoom 0.5 | ~210 | ~180 |
-| Whole map (zoom 0.225) | ~150 | ~126 |
+| View | Avg FPS | p99 frame time | p99 FPS | Render CPU | GPU |
+|---|---:|---:|---:|---:|---:|
+| 1:1 | 545 | 2.51 ms | 398 | 1.7 ms | 0.6 ms |
+| Zoom 0.5 | 335 | 3.68 ms | 272 | 2.8 ms | 0.5 ms |
+| Whole map (zoom 0.225) | 240 | 4.95 ms | 202 | 4.0 ms | 0.4 ms |
 
-Nothing runs per object per frame: light, wind and water animate on the GPU,
-and changing the wind costs the same for one tree or ten thousand. The remaining
-cost is the renderer's CPU time per visible canvas item (GPU time is ~0.5 ms).
-Terrain is built once in `_ready()` (~0.24 s for 100 × 100 cells).
+Before this pass the whole map reached 75 FPS (p99 15.3 ms). What it took:
+
+- Trees, shadows and reflections as MultiMesh batches (see ObjectContainer):
+  render CPU 8.9 → 4.8 ms, p99 15.3 → 10.4 ms.
+- Rain on the GPU: p99 10.4 → 6.6 ms. The CPU-side drops cost about 4 ms.
+- Land tiles under a full tile above are skipped (`DualGrid`): 37.7k → 21.2k
+  canvas objects, average 217 → 236 FPS.
+
+Nothing runs per object or per drop each frame: light, wind, water and rain
+animate on the GPU. Terrain is built once in `_ready()`.
 
 ### Benchmark
 
@@ -182,14 +207,9 @@ godot --path . res://benchmark/benchmark.tscn -- trees=10000 map_width=100 map_h
 
 `rain` takes a preset name from `environment/rain_presets/` or `none`.
 
-Result on the test machine (1280 × 720, RTX 5070, 100 × 100 cells, 17 % water,
-10 000 trees, fish, leaves, day/night running):
-
-| View | Heavy rain: Avg FPS | p99 frame time | p99 FPS | No rain: Avg FPS | p99 frame time | p99 FPS |
-|---|---:|---:|---:|---:|---:|---:|
-| 1:1 | 116 | 9.40 ms | 106 | 247 | 4.81 ms | 208 |
-| Zoom 0.5 | 93 | 11.46 ms | 87 | 164 | 6.90 ms | 145 |
-| Zoom 0.225 | 74 | 15.20 ms | 66 | 114 | 9.87 ms | 101 |
+Besides the rain, `fish=`, `reflections=0` and `leaves=0` switch features to
+see what each costs. The table adds render CPU and GPU time, draw calls and
+canvas objects per frame; see Performance above for the results.
 
 ## Credits
 
