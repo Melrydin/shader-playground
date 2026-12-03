@@ -34,8 +34,9 @@ const JUMP_Z_INDEX := 3
 @export_range(2.0, 48.0, 1.0) var jump_height: float = 14.0
 @export var underwater_color := Color(0.08, 0.12, 0.16, 0.6)
 @export var jump_color := Color(0.74, 0.78, 0.8)
-## Draws this sprite (facing right) instead of the pixel silhouette.
-@export var texture: Texture2D
+## Sprites facing right, drawn instead of the pixel silhouette: the first one
+## below the surface, all of them in turn over the jump.
+@export var frames: Array[Texture2D] = []
 ## Tint of the sprite below the surface; the water layer above dims it further.
 @export var underwater_modulate := Color(1.0, 1.0, 1.0, 0.85)
 
@@ -69,13 +70,14 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if texture != null:
-		_draw_texture()
+	if not frames.is_empty():
+		_draw_frame()
 	else:
 		_draw_silhouette()
 
 
-func _draw_texture() -> void:
+func _draw_frame() -> void:
+	var texture := frames[_get_frame_index()]
 	var size := texture.get_size()
 	# Whole pixels on screen, wherever the fish is between them.
 	var origin := (position.round() - position) - Vector2(0.0, roundf(_get_jump_lift()))
@@ -175,6 +177,14 @@ func _update_jump(delta: float) -> void:
 	z_index = 0
 	_target = position
 	WaterRipples.spawn_at(get_tree(), global_position, 1.0)
+
+
+# Spread evenly over the jump, so the last frame shows the dive.
+func _get_frame_index() -> int:
+	if not is_jumping():
+		return 0
+	var progress := _jump_elapsed / jump_seconds
+	return clampi(floori(progress * frames.size()), 0, frames.size() - 1)
 
 
 func _get_jump_lift() -> float:

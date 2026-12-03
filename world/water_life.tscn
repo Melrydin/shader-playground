@@ -5,27 +5,7 @@
 [ext_resource type="Script" path="res://environment/rain.gd" id="3_rain_script"]
 [ext_resource type="Script" path="res://water/fish/fish_school.gd" id="4_fish_school_script"]
 [ext_resource type="Script" path="res://objects/leaves/falling_leaves.gd" id="5_leaves_script"]
-[ext_resource type="Texture2D" path="res://water/fish/drafts/koi_sheet.png" id="6_koi_sheet"]
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_koi_kohaku"]
-atlas = ExtResource("6_koi_sheet")
-region = Rect2(0, 0, 24, 24)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_koi_sanke"]
-atlas = ExtResource("6_koi_sheet")
-region = Rect2(24, 0, 24, 24)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_koi_ogon"]
-atlas = ExtResource("6_koi_sheet")
-region = Rect2(48, 0, 24, 24)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_koi_asagi"]
-atlas = ExtResource("6_koi_sheet")
-region = Rect2(72, 0, 24, 24)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_koi_tancho"]
-atlas = ExtResource("6_koi_sheet")
-region = Rect2(96, 0, 24, 24)
+[ext_resource type="Texture2D" path="res://water/fish/koi_jump_sheet.png" id="6_koi_jump_sheet"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ripples"]
 shader = ExtResource("2_ripples_shader")
@@ -35,7 +15,7 @@ shader = ExtResource("2_ripples_shader")
 [node name="FishSchool" type="Node2D" parent="."]
 z_index = 3
 script = ExtResource("4_fish_school_script")
-fish_textures = Array[Texture2D]([SubResource("AtlasTexture_koi_kohaku"), SubResource("AtlasTexture_koi_sanke"), SubResource("AtlasTexture_koi_ogon"), SubResource("AtlasTexture_koi_asagi"), SubResource("AtlasTexture_koi_tancho")])
+fish_sheet = ExtResource("6_koi_jump_sheet")
 
 [node name="WaterRipples" type="Node2D" parent="."]
 z_index = 5
