@@ -7,6 +7,8 @@ render_mode blend_mix;
 // Reference effects with an optional depth opacity; GLES-compatible a*b+c.
 uniform vec4 water_color : source_color = vec4(0.552941, 0.549020, 0.552941, 0.796078);
 uniform float deep_water_opacity : hint_range(0.0, 1.0) = 0.0;
+// Clears deep water towards the middle, so fish below the surface show through.
+uniform float see_through : hint_range(0.0, 1.0) = 0.4;
 // Light tint in the shallow shore band; alpha 0 disables it.
 uniform vec4 shallow_color : source_color = vec4(0.62, 0.62, 0.54, 0.0);
 uniform float shallow_start : hint_range(0.0, 1.0) = 0.25;
@@ -127,6 +129,8 @@ void fragment() {
 	color = vec4(mix(color.rgb, edge_line_color.rgb, line), max(color.a, line));
 	float depth = 1.0 - smoothstep(0.02, 0.65, mask.r);
 	float opacity = mix(color.a, max(color.a, deep_water_opacity), depth);
+	// Surface light stays: only the water body gets clearer.
+	opacity *= 1.0 - see_through * depth * (1.0 - light.a);
 	vec4 rim_shade = rim_color;
 	rim_shade.rgb *= coast + dither < rim_dry_width ? rim_dry_brightness : 1.0;
 	COLOR = on_rim ? rim_shade * sprite_modulate : vec4(color.rgb, opacity * mask.a);

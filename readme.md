@@ -109,8 +109,9 @@ riverbed and water.
   `global_rain_intensity`, which makes reflections shift further
   (`Rain Wave Shift`).
 - **FishSchool** puts `Fish Count` fish (`water/fish/fish.gd`) on random water
-  spots. They swim under the water layer as dark pixel silhouettes and keep
-  6 pixels off the shore. Now and then they touch the surface (one small ring)
+  spots. They swim under the water layer and keep half their sprite size
+  plus `Shore Margin` pixels off the shore in eight directions; they only spawn
+  where there is that much room. Now and then they touch the surface (one small ring)
   or jump out (`Jump Chance`): a lit fish above the water with a ring on
   take-off and landing. Each fish picks a row of `Fish Sheet`
   (`Frame Size` cells, facing right): the first cell swims under water, the

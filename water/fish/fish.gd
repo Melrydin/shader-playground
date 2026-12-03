@@ -20,13 +20,17 @@ const TAIL_ROWS: Array[String] = [
 ]
 const TARGET_ATTEMPTS := 8
 const PATH_SAMPLES := 6
-# Keeps fish off the irregular shoreline, which can bulge a few pixels.
-const SHORE_CLEARANCE := 6.0
+const SHORE_PROBES := 8
+# Size of the pixel silhouette, for the shore distance.
+const SILHOUETTE_SIZE := Vector2(10.0, 5.0)
 # Above the water layer and the rings while in the air.
 const JUMP_Z_INDEX := 3
 
 @export_range(4.0, 80.0, 1.0) var swim_speed: float = 18.0
 @export_range(16.0, 256.0, 1.0) var wander_radius: float = 72.0
+## Pixels between the fish's outline and the shore. The coast bulges a few
+## pixels around the painted cells, and the rim and waves take a few more.
+@export_range(0.0, 48.0, 1.0) var shore_margin: float = 10.0
 @export var rest_seconds := Vector2(0.5, 3.0)
 @export var surface_seconds := Vector2(5.0, 14.0)
 @export_range(0.0, 1.0, 0.01) var jump_chance: float = 0.35
@@ -38,7 +42,7 @@ const JUMP_Z_INDEX := 3
 ## below the surface, all of them in turn over the jump.
 @export var frames: Array[Texture2D] = []
 ## Tint of the sprite below the surface; the water layer above dims it further.
-@export var underwater_modulate := Color(1.0, 1.0, 1.0, 0.85)
+@export var underwater_modulate := Color(0.8, 0.9, 0.95, 0.95)
 
 var random := RandomNumberGenerator.new()
 
@@ -102,8 +106,24 @@ func _draw_silhouette() -> void:
 				draw_rect(Rect2(origin + Vector2(x, row), Vector2.ONE), color)
 
 
+static func is_open_water_at(dual_grid: DualGrid, world_point: Vector2, clearance: float) -> bool:
+	if dual_grid == null or not dual_grid.is_water_at(world_point):
+		return false
+	for index in SHORE_PROBES:
+		var probe := world_point + Vector2.from_angle(TAU * index / SHORE_PROBES) * clearance
+		if not dual_grid.is_water_at(probe):
+			return false
+	return true
+
+
 func is_jumping() -> bool:
 	return _jump_elapsed >= 0.0
+
+
+## Distance the centre keeps from the shore: half the sprite plus shore_margin.
+func get_shore_clearance() -> float:
+	var size := frames[0].get_size() if not frames.is_empty() else SILHOUETTE_SIZE
+	return maxf(size.x, size.y) * 0.5 + shore_margin
 
 
 func _swim(delta: float) -> void:
@@ -140,13 +160,9 @@ func _is_path_in_water(from: Vector2, to: Vector2) -> bool:
 
 func _is_open_water(point: Vector2) -> bool:
 	var parent := get_parent() as Node2D
-	if _dual_grid == null or parent == null:
+	if parent == null:
 		return false
-	for offset: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-		var probe := parent.to_global(point + offset * SHORE_CLEARANCE)
-		if not _dual_grid.is_water_at(probe):
-			return false
-	return true
+	return is_open_water_at(_dual_grid, parent.to_global(point), get_shore_clearance())
 
 
 func _count_down_to_surface(delta: float) -> void:

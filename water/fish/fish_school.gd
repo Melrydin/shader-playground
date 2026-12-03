@@ -2,6 +2,8 @@ class_name FishSchool
 extends Node2D
 ## Puts fish_count fish at random water spots once the terrain is built.
 
+const SPOT_ATTEMPTS := 40
+
 @export_range(0, 200, 1) var fish_count: int = 6
 ## 0 picks a new layout on every start.
 @export var random_seed: int = 0
@@ -29,15 +31,27 @@ func _spawn_fish() -> void:
 	if dual_grid == null:
 		return
 	for _index in fish_count:
-		var spot := dual_grid.pick_water_position(_random)
-		if spot == Vector2.INF:
-			return
 		var fish := Fish.new()
 		fish.random.seed = _random.randi()
 		if not _variants.is_empty():
 			fish.frames.assign(_variants[_random.randi_range(0, _variants.size() - 1)])
+		var spot := _pick_open_spot(dual_grid, fish.get_shore_clearance())
+		if spot == Vector2.INF:
+			fish.free()
+			return
 		fish.position = to_local(spot)
 		add_child(fish)
+
+
+# Water too narrow for the fish everywhere returns Vector2.INF.
+func _pick_open_spot(dual_grid: DualGrid, clearance: float) -> Vector2:
+	for _attempt in SPOT_ATTEMPTS:
+		var spot := dual_grid.pick_water_position(_random)
+		if spot == Vector2.INF:
+			return spot
+		if Fish.is_open_water_at(dual_grid, spot, clearance):
+			return spot
+	return Vector2.INF
 
 
 # Rows whose first cell is empty are left out, so the sheet can have gaps.
