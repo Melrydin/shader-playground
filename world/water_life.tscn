@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://environment/rain.gd" id="3_rain_script"]
 [ext_resource type="Script" path="res://water/fish/fish_school.gd" id="4_fish_school_script"]
 [ext_resource type="Script" path="res://objects/leaves/falling_leaves.gd" id="5_leaves_script"]
-[ext_resource type="Texture2D" path="res://water/fish/drafts/fish_koi_draft.png" id="6_koi"]
+[ext_resource type="Texture2D" path="res://water/fish/drafts/fish_koi_24_draft.png" id="6_koi"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ripples"]
 shader = ExtResource("2_ripples_shader")
