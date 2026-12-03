@@ -17,7 +17,9 @@ const VIEW_MARGIN := 32.0
 const CELL_SIZE := 96.0
 # Rings and splashes lie on the ground: above water and reflections, below objects.
 const IMPACT_Z_INDEX := 5
-const MAXIMUM_INSTANCES := 200000
+# Allocated once at start (2 MB per batch), so a growing shower never stalls a
+# frame; heavy rain needs about 27 000.
+const MAXIMUM_INSTANCES := 65536
 const CULL_EXTENT := 1.0e6
 # Must match RAIN_SIZE_EXPONENT, RAIN_PERIOD_SLACK and RAIN_SPEED_RANGE in
 # rain_drop.gdshaderinc. Small drops are far more common than big ones.
@@ -94,6 +96,11 @@ func apply_preset(rain_preset: RainPreset) -> void:
 	ring_seconds = rain_preset.ring_seconds
 
 
+## Drop instances drawn this frame (a share of them is in the air).
+func get_drop_instance_count() -> int:
+	return _drop_batch.multimesh.visible_instance_count if _drop_batch != null else 0
+
+
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set(GLOBAL_INTENSITY, 0.0)
 
@@ -129,6 +136,10 @@ func _create_batch(shader: Shader) -> MultiMeshInstance2D:
 	batch.multimesh = MultiMesh.new()
 	batch.multimesh.transform_format = MultiMesh.TRANSFORM_2D
 	batch.multimesh.mesh = StaticBatcher.get_quad(Rect2(0.0, 0.0, 1.0, 1.0))
+	batch.multimesh.instance_count = MAXIMUM_INSTANCES
+	# New instances start as zero matrices; the shaders need identities.
+	batch.multimesh.buffer = _create_identity_buffer(MAXIMUM_INSTANCES)
+	batch.multimesh.visible_instance_count = 0
 	add_child(batch)
 	# The shaders place every drop themselves, so the batch has no useful bounds.
 	var everywhere := Rect2(-CULL_EXTENT, -CULL_EXTENT, CULL_EXTENT * 2.0, CULL_EXTENT * 2.0)
@@ -136,14 +147,19 @@ func _create_batch(shader: Shader) -> MultiMeshInstance2D:
 	return batch
 
 
-# Grows in steps so a rising intensity does not reallocate every frame.
 func _set_instance_count(multimesh: MultiMesh, count: int) -> void:
-	if multimesh.instance_count < count:
-		multimesh.instance_count = mini(maxi(count * 2, 1024), MAXIMUM_INSTANCES)
-		# New instances start as zero matrices; the shaders need identities.
-		for index in multimesh.instance_count:
-			multimesh.set_instance_transform_2d(index, Transform2D.IDENTITY)
 	multimesh.visible_instance_count = mini(count, multimesh.instance_count)
+
+
+# Doubling one identity block fills the buffer in a few copies; setting the
+# instances one by one took tens of milliseconds.
+static func _create_identity_buffer(instance_count: int) -> PackedFloat32Array:
+	var buffer := PackedFloat32Array([1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0])
+	var wanted := instance_count * buffer.size()
+	while buffer.size() < wanted:
+		buffer.append_array(buffer)
+	buffer.resize(wanted)
+	return buffer
 
 
 func _push_parameters(shader_material: ShaderMaterial) -> void:

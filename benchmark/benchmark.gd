@@ -66,6 +66,7 @@ var _frame_times := PackedFloat64Array()
 # Metric name -> sum over the measured frames.
 var _metric_totals: Dictionary[String, float] = {}
 var _report: Array[String] = []
+var _rain: Rain
 
 
 func _ready() -> void:
@@ -78,6 +79,9 @@ func _ready() -> void:
 	_plant_trees(world.get_node("ObjectContainer"))
 	_set_up_features_before_start(world)
 	add_child(world)
+	if not _has_required_nodes(world):
+		get_tree().quit(1)
+		return
 	_set_up_features_after_start()
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	add_child(_camera)
@@ -109,6 +113,20 @@ func _add_metrics() -> void:
 	]
 	for index in METRICS.size():
 		_metric_totals[METRICS[index]] = _metric_totals.get(METRICS[index], 0.0) + values[index]
+
+
+# Without WaterLife the run would measure no rain or fish yet still label itself
+# as heavy rain, so it refuses to report anything.
+func _has_required_nodes(world: Node) -> bool:
+	var missing: Array[String] = []
+	for node_name: String in ["Rain", "WeatherCycle", "FishSchool"]:
+		if world.find_child(node_name, true, false) == null:
+			missing.append(node_name)
+	if not missing.is_empty():
+		push_error(
+			"Benchmark aborted, the main scene lacks: %s (is WaterLife in it?)" % ", ".join(missing)
+		)
+	return missing.is_empty()
 
 
 func _set_up_features_before_start(world: Node) -> void:
@@ -215,6 +233,7 @@ func _set_up_rain(world: Node) -> void:
 	var rain := world.find_child("Rain", true, false) as Rain
 	if rain == null:
 		return
+	_rain = rain
 	rain.fade_seconds = 0.1
 	rain.raining = rain_preset != null
 	if rain_preset != null:
@@ -233,6 +252,10 @@ func _start_view(index: int) -> void:
 
 
 func _finish_view() -> void:
+	if rain_preset != null and _rain.get_drop_instance_count() == 0:
+		push_error("Benchmark aborted: rain was asked for, but no drops are drawn.")
+		get_tree().quit(1)
+		return
 	var line := _format_result(_get_view_name(view_zooms[_view_index]), _frame_times)
 	_report.append(line)
 	print(line)

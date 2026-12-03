@@ -209,7 +209,9 @@ godot --path . res://benchmark/benchmark.tscn -- trees=10000 map_width=100 map_h
 
 Besides the rain, `fish=`, `reflections=0` and `leaves=0` switch features to
 see what each costs. The table adds render CPU and GPU time, draw calls and
-canvas objects per frame; see Performance above for the results.
+canvas objects per frame; see Performance above for the results. The run
+aborts without a table when the main scene lacks Rain, WeatherCycle or
+FishSchool (WaterLife missing), or when rain is asked for but no drops are drawn.
 
 ## Credits
 
