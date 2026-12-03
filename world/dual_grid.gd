@@ -178,9 +178,7 @@ func get_corner_mask(display_cell: Vector2i, layer_terrain: int) -> int:
 
 
 func update_display_cell(display_cell: Vector2i) -> void:
-	_update_layer_cell(display_cell, display_dirt, DisplaySource.DIRT, Terrain.DIRT)
-	_update_layer_cell(display_cell, display_sand, DisplaySource.SAND, Terrain.SAND)
-	_update_layer_cell(display_cell, display_grass, DisplaySource.GRASS, Terrain.GRASS)
+	_update_land_layers(display_cell)
 	_update_layer_cell(display_cell, display_water, DisplaySource.WATER, Terrain.WATER)
 	_update_layer_cell(display_cell, display_riverbed, DisplaySource.WATER, Terrain.WATER)
 	# The wet bank shader computes its own irregular strip; the tile only marks the
@@ -246,6 +244,21 @@ func _claim_water_cell(cell: Vector2i, from: Vector2i, frontier: Array[Vector2i]
 		return
 	_water_substrate[cell] = _water_substrate[from]
 	frontier.append(cell)
+
+
+# A full tile is opaque, so the land layers below one are never seen at that cell
+# and would only cost draw time: grass covers most of a map.
+func _update_land_layers(display_cell: Vector2i) -> void:
+	var layers: Array[TileMapLayer] = [display_grass, display_sand, display_dirt]
+	var sources: Array[int] = [DisplaySource.GRASS, DisplaySource.SAND, DisplaySource.DIRT]
+	var terrains: Array[int] = [Terrain.GRASS, Terrain.SAND, Terrain.DIRT]
+	var covered := false
+	for index in layers.size():
+		if covered:
+			layers[index].erase_cell(display_cell)
+		else:
+			_update_layer_cell(display_cell, layers[index], sources[index], terrains[index])
+			covered = get_corner_mask(display_cell, terrains[index]) == FULL_MASK
 
 
 func _update_layer_cell(
