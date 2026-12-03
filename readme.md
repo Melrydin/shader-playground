@@ -94,14 +94,20 @@ from water cost nothing. Turn off **Hide Without Water** for objects that move.
 instances it as `WaterLife`, after `GridContainer`, so the fish draw between
 riverbed and water.
 
-- **WaterRipples** draws one rectangle over the map; `water_ripples.gdshader`
-  keeps the rings on water only. Rings are squashed ellipses one pixel wide that
-  fade in three steps. Call `WaterRipples.spawn_at(get_tree(), position, size)`
-  for a single splash (outer ring, then a smaller inner one).
-- **Rain** draws falling drops over the visible area and small splashes on land.
-  `Intensity` and `Raining` fade in and out over `Fade Seconds` and go out as
-  `global_rain_intensity`: the water shows one ring per drop cell from it, and
-  reflections shift further (`Rain Wave Shift`).
+- **WaterRipples** draws one small quad per ring; `water_ripples.gdshader`
+  draws the ring line in it and keeps it on water only. Rings are squashed
+  ellipses one pixel wide that bend a little (`Ring Wobble`), break up as they
+  spread (`Ring Gaps`) and fade in three steps. Call
+  `WaterRipples.spawn_at(get_tree(), position, size)` for a splash (outer ring,
+  then a smaller inner one), or `spawn()` for a single ring of any radius.
+- **Rain** draws falling drops over the visible area. Every drop has its own
+  size, mostly small: it sets length, speed and brightness, the splash on land
+  (one pixel or a pair flying apart) and the ring on water (`Ring Radius`,
+  `Ring Seconds`). Slow gusts thin the rain out now and then (`Gust Strength`,
+  `Gust Speed`), and drops arrive at random moments, so nothing falls in step.
+  `Intensity` and `Raining` fade over `Fade Seconds` and go out as
+  `global_rain_intensity`, which makes reflections shift further
+  (`Rain Wave Shift`).
 - **FishSchool** puts `Fish Count` fish (`water/fish/fish.gd`) on random water
   spots. They swim under the water layer as dark pixel silhouettes and keep
   6 pixels off the shore. Now and then they touch the surface (one small ring)

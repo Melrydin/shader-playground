@@ -1,38 +1,63 @@
 class_name Rain
 extends Node2D
-## Falling raindrops over the visible area. The strength goes out as the global
-## shader parameter global_rain_intensity: the water draws one ring per drop
-## cell from it and the reflections ripple harder.
+## Falling raindrops over the visible area. Each drop has its own size, which
+## sets its length, speed and brightness and the splash or ring it leaves. The
+## rain comes in slow gusts, so it never falls evenly. The strength goes out as
+## the global shader parameter global_rain_intensity for the reflections.
 
 const GLOBAL_INTENSITY := &"global_rain_intensity"
-const SPLASH_SECONDS := 0.12
 const VIEW_MARGIN := 32.0
+# Small drops are far more common than big ones.
+const SIZE_EXPONENT := 2.2
+
+
+class Drop:
+	var position := Vector2.ZERO
+	var direction := Vector2.DOWN
+	var fall_left := 0.0
+	var speed := 0.0
+	# 0 = drizzle droplet, 1 = the biggest drop.
+	var size := 0.0
+
 
 @export var raining: bool = true
 @export_range(0.0, 1.0, 0.01) var intensity: float = 0.6
 ## Seconds to go from dry to full rain and back.
 @export_range(0.1, 30.0, 0.1) var fade_seconds: float = 4.0
 @export_range(0, 3000, 10) var maximum_drops: int = 700
+## How much the gusts thin out the rain (0 = steady).
+@export_range(0.0, 1.0, 0.01) var gust_strength: float = 0.45
+@export_range(0.01, 2.0, 0.01) var gust_speed: float = 0.25
 
 @export_group("Drops")
 @export_range(50.0, 1500.0, 10.0) var fall_speed: float = 420.0
-@export_range(1.0, 24.0, 1.0) var drop_length: float = 6.0
-## Sideways pixels per pixel of fall.
+@export var drop_length := Vector2(2.0, 8.0)
+## Sideways pixels per pixel of fall, and how much single drops stray from it.
 @export_range(-1.0, 1.0, 0.01) var slant: float = 0.12
-@export var drop_color := Color(0.78, 0.85, 0.94, 0.55)
-@export var splash_color := Color(0.82, 0.88, 0.95, 0.5)
+@export_range(0.0, 0.3, 0.01) var slant_spread: float = 0.04
+@export var drop_color := Color(0.78, 0.85, 0.94, 0.6)
+@export var splash_color := Color(0.82, 0.88, 0.95, 0.55)
 @export var fall_distance_range := Vector2(60.0, 260.0)
 
-var _current_intensity := -1.0
-# xy = position, z = fall distance left.
-var _drops: Array[Vector3] = []
-# xy = position, z = seconds left.
-var _splashes: Array[Vector3] = []
+@export_group("Rings")
+## Ring radius in pixels for the smallest and the biggest drop.
+@export var ring_radius := Vector2(1.0, 4.0)
+@export var ring_seconds := Vector2(0.3, 0.75)
+
+var _current_intensity := 0.0
+var _published_intensity := -1.0
+var _drops: Array[Drop] = []
+# xy = position, z = seconds left, w = drop size.
+var _splashes: Array[Vector4] = []
 var _random := RandomNumberGenerator.new()
+var _gust_noise := FastNoiseLite.new()
+var _clock := 0.0
 
 
 func _ready() -> void:
 	_random.randomize()
+	_gust_noise.seed = _random.randi()
+	_gust_noise.frequency = 1.0
 
 
 func _exit_tree() -> void:
@@ -40,77 +65,104 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	_clock += delta
 	_update_intensity(delta)
+	_spawn_drops()
 	_update_drops(delta)
 	_update_splashes(delta)
 	queue_redraw()
 
 
 func _draw() -> void:
-	var streak := _get_fall_direction() * drop_length
 	for drop in _drops:
-		var head := Vector2(drop.x, drop.y).round()
-		draw_line(head - streak, head, drop_color)
+		var head := drop.position.round()
+		var length := lerpf(drop_length.x, drop_length.y, drop.size)
+		var color := Color(drop_color, drop_color.a * lerpf(0.45, 1.0, drop.size))
+		draw_line(head - (drop.direction * length).round(), head, color)
 	for splash in _splashes:
-		var centre := Vector2(splash.x, splash.y).round()
-		draw_rect(Rect2(centre + Vector2(-2.0, -1.0), Vector2.ONE), splash_color)
-		draw_rect(Rect2(centre + Vector2(1.0, -1.0), Vector2.ONE), splash_color)
+		_draw_splash(Vector2(splash.x, splash.y).round(), splash.w)
+
+
+# Small drops leave one pixel, big ones a pair that flies apart.
+func _draw_splash(centre: Vector2, size: float) -> void:
+	if size < 0.45:
+		draw_rect(Rect2(centre, Vector2.ONE), splash_color)
+		return
+	var spread := 1.0 if size < 0.8 else 2.0
+	draw_rect(Rect2(centre + Vector2(-spread, -1.0), Vector2.ONE), splash_color)
+	draw_rect(Rect2(centre + Vector2(spread, -1.0), Vector2.ONE), splash_color)
 
 
 func _update_intensity(delta: float) -> void:
 	var target := intensity if raining else 0.0
-	var next := move_toward(maxf(_current_intensity, 0.0), target, delta / fade_seconds)
-	if next != _current_intensity:
-		_current_intensity = next
-		RenderingServer.global_shader_parameter_set(GLOBAL_INTENSITY, next)
+	_current_intensity = move_toward(_current_intensity, target, delta / fade_seconds)
+	var gust := (_gust_noise.get_noise_1d(_clock * gust_speed) + 1.0) * 0.5
+	var gusty := _current_intensity * (1.0 - gust_strength * gust)
+	# Rounded so the global only changes when the reflections would notice.
+	var published := snappedf(gusty, 0.01)
+	if published != _published_intensity:
+		_published_intensity = published
+		RenderingServer.global_shader_parameter_set(GLOBAL_INTENSITY, published)
+
+
+# A random share of the missing drops each frame, so they never arrive in step.
+func _spawn_drops() -> void:
+	var wanted := roundi(maximum_drops * maxf(_published_intensity, 0.0))
+	var missing := wanted - _drops.size()
+	if missing <= 0:
+		return
+	for _index in _random.randi_range(0, ceili(missing * 0.1)):
+		_drops.append(_create_drop())
 
 
 func _update_drops(delta: float) -> void:
-	var wanted := roundi(maximum_drops * _current_intensity)
-	# A few per frame, so the rain does not start as one flat sheet.
-	for _index in mini(wanted - _drops.size(), maxi(wanted / 20, 1)):
-		_drops.append(_create_drop())
-	var step := fall_speed * delta
-	var direction := _get_fall_direction()
 	for index in range(_drops.size() - 1, -1, -1):
 		var drop := _drops[index]
-		var moved := Vector2(drop.x, drop.y) + direction * step
-		if drop.z <= step:
-			_land(moved)
+		var step := drop.speed * delta
+		drop.position += drop.direction * step
+		drop.fall_left -= step
+		if drop.fall_left <= 0.0:
+			_land(drop)
 			_drops.remove_at(index)
-		else:
-			_drops[index] = Vector3(moved.x, moved.y, drop.z - step)
 
 
 func _update_splashes(delta: float) -> void:
 	for index in range(_splashes.size() - 1, -1, -1):
 		var splash := _splashes[index]
-		if splash.z <= delta:
+		splash.z -= delta
+		if splash.z <= 0.0:
 			_splashes.remove_at(index)
 		else:
-			_splashes[index] = Vector3(splash.x, splash.y, splash.z - delta)
+			_splashes[index] = splash
 
 
-# The water draws its own rings, so only land gets a splash.
-func _land(position_on_ground: Vector2) -> void:
+func _land(drop: Drop) -> void:
+	var world_position := to_global(drop.position)
 	var dual_grid := DualGrid.find_in_tree(get_tree())
-	if dual_grid != null and dual_grid.is_water_at(to_global(position_on_ground)):
+	var ripples := WaterRipples.find_in_tree(get_tree())
+	if dual_grid != null and ripples != null and dual_grid.is_water_at(world_position):
+		var radius := lerpf(ring_radius.x, ring_radius.y, drop.size) * _random.randf_range(0.8, 1.2)
+		var seconds := (
+			lerpf(ring_seconds.x, ring_seconds.y, drop.size) * _random.randf_range(0.8, 1.2)
+		)
+		ripples.spawn(world_position, radius, seconds, false)
 		return
-	_splashes.append(Vector3(position_on_ground.x, position_on_ground.y, SPLASH_SECONDS))
+	var seconds_left := lerpf(0.05, 0.16, drop.size)
+	_splashes.append(Vector4(drop.position.x, drop.position.y, seconds_left, drop.size))
 
 
-func _create_drop() -> Vector3:
+func _create_drop() -> Drop:
+	var drop := Drop.new()
+	drop.size = pow(_random.randf(), SIZE_EXPONENT)
+	var drift := slant + _random.randf_range(-slant_spread, slant_spread)
+	drop.direction = Vector2(drift, 1.0).normalized()
+	drop.speed = fall_speed * lerpf(0.7, 1.15, drop.size) * _random.randf_range(0.9, 1.1)
+	drop.fall_left = _random.randf_range(fall_distance_range.x, fall_distance_range.y)
 	var view := _get_visible_rect().grow(VIEW_MARGIN)
 	var landing := view.position + Vector2(_random.randf(), _random.randf()) * view.size
-	var distance := _random.randf_range(fall_distance_range.x, fall_distance_range.y)
-	var start := landing - _get_fall_direction() * distance
-	return Vector3(start.x, start.y, distance)
-
-
-func _get_fall_direction() -> Vector2:
-	return Vector2(slant, 1.0).normalized()
+	drop.position = landing - drop.direction * drop.fall_left
+	return drop
 
 
 func _get_visible_rect() -> Rect2:
-	var to_canvas := (get_global_transform_with_canvas()).affine_inverse()
-	return to_canvas * get_viewport_rect()
+	return get_global_transform_with_canvas().affine_inverse() * get_viewport_rect()
