@@ -28,7 +28,9 @@ float hash(vec2 p) {
 
 void fragment() {
 	vec2 pixel = floor(world_position);
-	float level = shore_level(world_position);
+	float level = TEXTURE_PIXEL_SIZE == vec2(1.0)
+		? shore_preview_level(UV)
+		: shore_level(world_position);
 	float width = max(1.0, wet_width
 		+ shore_wobble(world_position * 1.7 + vec2(13.0, 7.0)) * wet_width_variation);
 	// 0 at the land side of the band, 1 at the waterline and below the water.

@@ -73,3 +73,8 @@ float shore_level(vec2 world) {
 	vec2 pixel = floor(world) + 0.5;
 	return shore_water(pixel) + shore_wobble(pixel) * shore_roughness;
 }
+
+// The Material Inspector has no world grid. Use a sample shoreline on its ColorRect.
+float shore_preview_level(vec2 uv) {
+	return (uv.x - 0.34) * 112.0 - sin(uv.y * TAU) * 4.0;
+}

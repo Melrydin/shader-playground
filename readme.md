@@ -26,6 +26,10 @@ texture. Use **Texture Scale** for manual scaling, or enable
 the texture dimensions automatically. A 128 × 128 texture at 2 pixels per
 world unit repeats every 64 world units in both directions.
 
+The Material Inspector also previews water and riverbed at a sample shoreline.
+The **Material Previews** editor plugin shows wet banks on grass and uses the
+project's tree sprite for foliage wind and projected shadows.
+
 ## Water and shoreline
 
 The shoreline is not taken from tile masks. `water/shore_field.gd` builds a small

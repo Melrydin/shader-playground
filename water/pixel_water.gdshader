@@ -73,11 +73,12 @@ void fragment() {
 	vec2 pixel = floor(world_position);
 	float time = TIME * animation_speed;
 	float shore_wave = sin(time * wave_speed + shore_wobble(pixel * 0.5) * 12.0) * wave_reach;
-	float coast = shore_level(world_position);
+	bool preview = TEXTURE_PIXEL_SIZE == vec2(1.0);
+	float coast = preview ? shore_preview_level(UV) : shore_level(world_position);
 	if (coast < SHORE_LINE) {
 		discard;
 	}
-	int ground = shore_ground(world_position);
+	int ground = preview ? 2 : shore_ground(world_position);
 	float rim_width = ground == 1 ? rim_width_sand : (ground == 2 ? rim_width_grass : rim_width_dirt);
 	float rim_noise = shore_wobble(pixel * 1.9 + vec2(31.0, 5.0)) * rim_width_variation;
 	float rim = rim_width > 0.0 ? max(0.0, rim_width + rim_noise) : 0.0;

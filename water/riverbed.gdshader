@@ -21,7 +21,9 @@ void vertex() {
 
 void fragment() {
 	// Use the very same shoreline as the water above this layer.
-	float level = shore_level(world_position);
+	float level = TEXTURE_PIXEL_SIZE == vec2(1.0)
+		? shore_preview_level(UV)
+		: shore_level(world_position);
 	if (level < SHORE_LINE) {
 		discard;
 	}
