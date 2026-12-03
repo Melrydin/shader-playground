@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://ce8n0utka2kvs" path="res://world/dual_grid.tscn" id="1_world"]
+[ext_resource type="PackedScene" path="res://world/water_life.tscn" id="2_water_life"]
+
+[node name="WaterDemo" type="Node2D"]
+
+[node name="DualGrid" parent="." instance=ExtResource("1_world")]
+
+[node name="WaterLife" parent="." instance=ExtResource("2_water_life")]

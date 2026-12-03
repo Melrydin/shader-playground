@@ -88,6 +88,21 @@ Only objects above water reflect into it, as in a top-down view. On start, each
 reflection checks for water below it and hides itself otherwise, so trees far
 from water cost nothing. Turn off **Hide Without Water** for objects that move.
 
+### Water life: rings, rain, fish and leaves
+
+`world/water_life.tscn` holds everything that lives on the water. Drag it into
+the main scene below `DualGrid`, after `GridContainer`; `world/water_demo.tscn`
+shows both together.
+
+- **WaterRipples** draws one rectangle over the map; `water_ripples.gdshader`
+  keeps the rings on water only. Rings are squashed ellipses one pixel wide that
+  fade in three steps. Call `WaterRipples.spawn_at(get_tree(), position, size)`
+  for a single splash (outer ring, then a smaller inner one).
+- **Rain** draws falling drops over the visible area and small splashes on land.
+  `Intensity` and `Raining` fade in and out over `Fade Seconds` and go out as
+  `global_rain_intensity`: the water shows one ring per drop cell from it, and
+  reflections shift further (`Rain Wave Shift`).
+
 **ObjectContainer** (`objects/y_sort_strips.gd`) is a Y-sorted container in the
 editor. At runtime it moves its objects into horizontal strips (`Strip Height`,
 default one tile row), each Y-sorted on its own and ordered top to bottom. The

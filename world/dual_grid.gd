@@ -65,6 +65,7 @@ const MASK_TO_ATLAS := {
 # Ground drawn below each water cell: the terrain of the nearest bank.
 var _water_substrate: Dictionary[Vector2i, int] = {}
 var _shore_field := ShoreField.new()
+var _water_cells: Array[Vector2i] = []
 
 @onready var world_grid: TileMapLayer = $GridContainer/WorldGrid
 @onready var display_grass: TileMapLayer = $GridContainer/DisplayGras
@@ -92,8 +93,27 @@ func is_water_at(world_position: Vector2) -> bool:
 	return is_water(world_grid.local_to_map(world_grid.to_local(world_position)))
 
 
+## Painted area of the map in global coordinates.
+func get_world_rect() -> Rect2:
+	var used := world_grid.get_used_rect()
+	var tile_size := Vector2(world_grid.tile_set.tile_size)
+	var top_left := world_grid.to_global(Vector2(used.position) * tile_size)
+	return Rect2(top_left, Vector2(used.size) * tile_size * world_grid.global_scale)
+
+
+## A random water position, or Vector2.INF when the map has no water.
+func pick_water_position(random: RandomNumberGenerator) -> Vector2:
+	if _water_cells.is_empty():
+		return Vector2.INF
+	var cell: Vector2i = _water_cells[random.randi_range(0, _water_cells.size() - 1)]
+	var tile_size := Vector2(world_grid.tile_set.tile_size)
+	var offset := Vector2(random.randf(), random.randf()) * tile_size
+	return world_grid.to_global(Vector2(cell) * tile_size + offset)
+
+
 func rebuild_display() -> void:
 	rebuild_water_substrate()
+	_water_cells.assign(world_grid.get_used_cells().filter(is_water))
 	_shore_field.rebuild(world_grid, is_water, get_ground)
 	for layer: TileMapLayer in [
 		display_dirt,

@@ -25,7 +25,11 @@ uniform float wave_shift_far : hint_range(0.0, 3.0, 1.0) = 1.0;
 uniform float wave_rows : hint_range(1.0, 8.0, 1.0) = 2.0;
 uniform float wave_length : hint_range(2.0, 64.0) = 14.0;
 uniform float wave_speed : hint_range(0.0, 8.0) = 1.8;
+// Extra shift at full rain (global_rain_intensity, set by Rain).
+uniform float rain_wave_shift : hint_range(0.0, 3.0, 1.0) = 1.0;
 group_uniforms;
+
+global uniform float global_rain_intensity;
 
 varying vec4 reflection_modulate;
 varying vec2 world_wind_anchor;
@@ -49,7 +53,8 @@ float reflection_row_shift(vec2 pixel, float distance_ratio) {
 	float band = floor(pixel.y / wave_rows);
 	float phase = band * wave_rows * TAU / wave_length + TIME * wave_speed
 		+ shore_value_noise(vec2(pixel.x * 0.02, band * 0.37)) * TAU;
-	float amplitude = wave_shift + wave_shift_far * distance_ratio;
+	float amplitude = wave_shift + wave_shift_far * distance_ratio
+		+ rain_wave_shift * global_rain_intensity;
 	return round(sin(phase) * amplitude);
 }
 

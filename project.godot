@@ -103,3 +103,7 @@ global_shadow_strength={
 "type": "float",
 "value": 1.0
 }
+global_rain_intensity={
+"type": "float",
+"value": 0.0
+}
