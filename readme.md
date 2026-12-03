@@ -121,6 +121,8 @@ riverbed and water.
   `heavy_rain`. Set one as Rain's `Preset`, or list several in WeatherCycle's
   `Presets`: each shower then picks one at random and takes its peak and length
   from it. Drop width grows with drop size, so big drops are 2–3 pixels wide.
+  About 90 % of `Maximum Drops` are in the air at full intensity; heavy rain
+  (about 3500 drops) costs about 1.7 ms of process time on the test machine.
 - **FishSchool** puts `Fish Count` fish (`water/fish/fish.gd`) on random water
   spots. They swim under the water layer and keep half their sprite size
   plus `Shore Margin` pixels off the shore in eight directions; they only spawn

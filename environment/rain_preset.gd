@@ -4,7 +4,7 @@ extends Resource
 ## Rain, or give WeatherCycle a list to pick one per shower.
 
 @export var display_name: String = ""
-@export_range(0, 3000, 10) var maximum_drops: int = 700
+@export_range(0, 8000, 10) var maximum_drops: int = 700
 ## Strongest point of a shower, picked at random in this range.
 @export var peak_intensity := Vector2(0.4, 1.0)
 ## Shower length in seconds, picked at random in this range.

@@ -30,7 +30,7 @@ class Drop:
 @export_range(0.0, 1.0, 0.01) var intensity: float = 0.6
 ## Seconds to go from dry to full rain and back.
 @export_range(0.1, 30.0, 0.1) var fade_seconds: float = 4.0
-@export_range(0, 3000, 10) var maximum_drops: int = 700
+@export_range(0, 8000, 10) var maximum_drops: int = 700
 ## How much the gusts thin out the rain (0 = steady).
 @export_range(0.0, 1.0, 0.01) var gust_strength: float = 0.45
 @export_range(0.01, 2.0, 0.01) var gust_speed: float = 0.25
@@ -137,13 +137,14 @@ func _update_intensity(delta: float) -> void:
 		RenderingServer.global_shader_parameter_set(GLOBAL_INTENSITY, published)
 
 
-# A random share of the missing drops each frame, so they never arrive in step.
 func _spawn_drops() -> void:
 	var wanted := roundi(maximum_drops * maxf(_published_intensity, 0.0))
 	var missing := wanted - _drops.size()
 	if missing <= 0:
 		return
-	for _index in _random.randi_range(0, ceili(missing * 0.1)):
+	# Fast drops live only a few frames, so most of the gap must refill at once;
+	# the random share keeps them from arriving in step.
+	for _index in ceili(missing * _random.randf_range(0.4, 1.0)):
 		_drops.append(_create_drop())
 
 

@@ -1,17 +1,14 @@
-[gd_resource type="Resource" script_class="RainPreset" format=3]
+[gd_resource type="Resource" script_class="RainPreset" format=3 uid="uid://b1wugu0nrag3d"]
 
-[ext_resource type="Script" path="res://environment/rain_preset.gd" id="1_preset"]
+[ext_resource type="Script" uid="uid://8te7rsfnph5i" path="res://environment/rain_preset.gd" id="1_preset"]
 
 [resource]
 script = ExtResource("1_preset")
 display_name = "Schauer"
-maximum_drops = 1200
+maximum_drops = 700
 peak_intensity = Vector2(0.6, 0.9)
 shower_seconds = Vector2(40, 100)
 gust_strength = 0.5
 fall_speed = 440.0
 drop_length = Vector2(3, 9)
-drop_width = Vector2(1, 2)
-drop_color = Color(0.78, 0.85, 0.94, 0.6)
 ring_radius = Vector2(1.5, 4.5)
-ring_seconds = Vector2(0.3, 0.75)

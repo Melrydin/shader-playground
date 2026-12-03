@@ -1,17 +1,17 @@
-[gd_resource type="Resource" script_class="RainPreset" format=3]
+[gd_resource type="Resource" script_class="RainPreset" format=3 uid="uid://dql7lfoqg5im8"]
 
-[ext_resource type="Script" path="res://environment/rain_preset.gd" id="1_preset"]
+[ext_resource type="Script" uid="uid://8te7rsfnph5i" path="res://environment/rain_preset.gd" id="1_preset"]
 
 [resource]
 script = ExtResource("1_preset")
 display_name = "Starkregen"
-maximum_drops = 2000
+maximum_drops = 4000
 peak_intensity = Vector2(0.85, 1)
 shower_seconds = Vector2(60, 150)
-gust_strength = 0.25
+gust_strength = 0.15
 fall_speed = 560.0
-drop_length = Vector2(5, 12)
-drop_width = Vector2(1, 3)
+drop_length = Vector2(6, 14)
+drop_width = Vector2(2, 3)
 drop_color = Color(0.76, 0.84, 0.93, 0.7)
 ring_radius = Vector2(2, 6)
 ring_seconds = Vector2(0.35, 0.9)

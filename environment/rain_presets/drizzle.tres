@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="RainPreset" format=3]
+[gd_resource type="Resource" script_class="RainPreset" format=3 uid="uid://dp2n8wnvafpgv"]
 
-[ext_resource type="Script" path="res://environment/rain_preset.gd" id="1_preset"]
+[ext_resource type="Script" uid="uid://8te7rsfnph5i" path="res://environment/rain_preset.gd" id="1_preset"]
 
 [resource]
 script = ExtResource("1_preset")
 display_name = "Nieselregen"
-maximum_drops = 900
+maximum_drops = 400
 peak_intensity = Vector2(0.3, 0.5)
 shower_seconds = Vector2(90, 240)
 gust_strength = 0.2
