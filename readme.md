@@ -102,6 +102,11 @@ shows both together.
   `Intensity` and `Raining` fade in and out over `Fade Seconds` and go out as
   `global_rain_intensity`: the water shows one ring per drop cell from it, and
   reflections shift further (`Rain Wave Shift`).
+- **FishSchool** puts `Fish Count` fish (`water/fish/fish.gd`) on random water
+  spots. They swim under the water layer as dark pixel silhouettes and keep
+  6 pixels off the shore. Now and then they touch the surface (one small ring)
+  or jump out (`Jump Chance`): a lit fish above the water with a ring on
+  take-off and landing.
 
 **ObjectContainer** (`objects/y_sort_strips.gd`) is a Y-sorted container in the
 editor. At runtime it moves its objects into horizontal strips (`Strip Height`,
