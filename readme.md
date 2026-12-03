@@ -109,6 +109,12 @@ riverbed and water.
   `Intensity` and `Raining` fade over `Fade Seconds` and go out as
   `global_rain_intensity`, which makes reflections shift further
   (`Rain Wave Shift`).
+- **WeatherCycle** (child of Rain, `environment/weather_cycle.gd`) alternates
+  dry spells (`Dry Seconds`) and showers (`Shower Seconds`). Each shower starts
+  at `Drizzle Intensity`, swells to a random `Peak Intensity`, holds it for
+  `Peak Share` of its length and dies away. It emits `shower_started(peak)` and
+  `shower_ended`. Turn off `Cycle Enabled` to drive Rain yourself through
+  `raining` and `intensity`; Rain fades every change over `Fade Seconds`.
 - **FishSchool** puts `Fish Count` fish (`water/fish/fish.gd`) on random water
   spots. They swim under the water layer and keep half their sprite size
   plus `Shore Margin` pixels off the shore in eight directions; they only spawn
