@@ -11,6 +11,8 @@ const EDITOR_SYNC_INTERVAL_MILLISECONDS := 500
 # [base material id, parameters] -> {material, base, parameters}.
 static var _material_cache: Dictionary = {}
 static var _last_editor_sync_milliseconds := 0
+# Canvas item instance id -> the shared material apply_to() gave it.
+static var _applied: Dictionary[int, Material] = {}
 
 
 static func get_shared_material(base: Material, parameters: Dictionary) -> Material:
@@ -36,6 +38,12 @@ static func apply_to(canvas_item: CanvasItem, shared_material: Material) -> void
 		RenderingServer.canvas_item_set_material(
 			canvas_item.get_canvas_item(), shared_material.get_rid()
 		)
+		_applied[canvas_item.get_instance_id()] = shared_material
+
+
+## The material a canvas item is drawn with: its shared copy, else its own.
+static func get_applied(canvas_item: CanvasItem) -> Material:
+	return _applied.get(canvas_item.get_instance_id(), canvas_item.material)
 
 
 # ShaderMaterial does not emit `changed` for parameter edits, so in the editor the
