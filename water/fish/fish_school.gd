@@ -5,6 +5,8 @@ extends Node2D
 @export_range(0, 200, 1) var fish_count: int = 6
 ## 0 picks a new layout on every start.
 @export var random_seed: int = 0
+## Sprite for every fish; empty draws the pixel silhouette.
+@export var fish_texture: Texture2D
 
 var _random := RandomNumberGenerator.new()
 
@@ -28,5 +30,6 @@ func _spawn_fish() -> void:
 			return
 		var fish := Fish.new()
 		fish.random.seed = _random.randi()
+		fish.texture = fish_texture
 		fish.position = to_local(spot)
 		add_child(fish)

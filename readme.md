@@ -112,7 +112,9 @@ riverbed and water.
   spots. They swim under the water layer as dark pixel silhouettes and keep
   6 pixels off the shore. Now and then they touch the surface (one small ring)
   or jump out (`Jump Chance`): a lit fish above the water with a ring on
-  take-off and landing.
+  take-off and landing. Set `Fish Texture` to draw a sprite (facing right)
+  instead of the silhouette; it currently uses the PixelLab koi draft from
+  `water/fish/drafts/` for a size comparison.
 - **FallingLeaves** (`objects/leaves/falling_leaves.gd`) lets `Leaves per Second`
   two-pixel leaves come loose from the crowns of visible trees. They flutter
   down, drift with the WindController and land up to `Landing Spread` pixels

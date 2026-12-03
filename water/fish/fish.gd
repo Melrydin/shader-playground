@@ -34,6 +34,10 @@ const JUMP_Z_INDEX := 3
 @export_range(2.0, 48.0, 1.0) var jump_height: float = 14.0
 @export var underwater_color := Color(0.08, 0.12, 0.16, 0.6)
 @export var jump_color := Color(0.74, 0.78, 0.8)
+## Draws this sprite (facing right) instead of the pixel silhouette.
+@export var texture: Texture2D
+## Tint of the sprite below the surface; the water layer above dims it further.
+@export var underwater_modulate := Color(1.0, 1.0, 1.0, 0.85)
 
 var random := RandomNumberGenerator.new()
 
@@ -65,6 +69,22 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if texture != null:
+		_draw_texture()
+	else:
+		_draw_silhouette()
+
+
+func _draw_texture() -> void:
+	var size := texture.get_size()
+	# Whole pixels on screen, wherever the fish is between them.
+	var origin := (position.round() - position) - Vector2(0.0, roundf(_get_jump_lift()))
+	draw_set_transform(origin, 0.0, Vector2(_facing, 1.0))
+	var tint := Color.WHITE if is_jumping() else underwater_modulate
+	draw_texture(texture, -(size * 0.5).floor(), tint)
+
+
+func _draw_silhouette() -> void:
 	var moving := is_jumping() or _rest_left <= 0.0
 	var beat := 5.0 if moving else 1.5
 	var rows := TAIL_ROWS if fmod(_clock * beat, 1.0) < 0.5 else BODY_ROWS
