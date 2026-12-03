@@ -168,6 +168,29 @@ and changing the wind costs the same for one tree or ten thousand. The remaining
 cost is the renderer's CPU time per visible canvas item (GPU time is ~0.5 ms).
 Terrain is built once in `_ready()` (~0.24 s for 100 × 100 cells).
 
+### Benchmark
+
+`benchmark/benchmark.tscn` generates a map, plants trees, sets the rain and
+measures each camera zoom with VSync off. It prints average FPS, the 99th
+percentile frame time and the FPS that frame time allows, and saves the table to
+`user://benchmark_results.txt`. Set the values in the Inspector or on the
+command line:
+
+```
+godot --path . res://benchmark/benchmark.tscn -- trees=10000 map_width=100 map_height=100 water=0.17 rain=heavy_rain intensity=1 zooms=1,0.5,0.225 warmup=2 measure=10 seed=1
+```
+
+`rain` takes a preset name from `environment/rain_presets/` or `none`.
+
+Result on the test machine (1280 × 720, RTX 5070, 100 × 100 cells, 17 % water,
+10 000 trees, fish, leaves, day/night running):
+
+| View | Heavy rain: Avg FPS | p99 frame time | p99 FPS | No rain: Avg FPS | p99 frame time | p99 FPS |
+|---|---:|---:|---:|---:|---:|---:|
+| 1:1 | 116 | 9.40 ms | 106 | 247 | 4.81 ms | 208 |
+| Zoom 0.5 | 93 | 11.46 ms | 87 | 164 | 6.90 ms | 145 |
+| Zoom 0.225 | 74 | 15.20 ms | 66 | 114 | 9.87 ms | 101 |
+
 ## Credits
 
 The four examples below are MIT-licensed. Their copyright notices and license
