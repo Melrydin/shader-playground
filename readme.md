@@ -115,6 +115,12 @@ riverbed and water.
   `Peak Share` of its length and dies away. It emits `shower_started(peak)` and
   `shower_ended`. Turn off `Cycle Enabled` to drive Rain yourself through
   `raining` and `intensity`; Rain fades every change over `Fade Seconds`.
+- **RainPreset** (`environment/rain_preset.gd`) describes a kind of rain:
+  drop count, peak and shower length, gusts, fall speed, drop length and width,
+  colour and rings. `environment/rain_presets/` holds `drizzle`, `shower` and
+  `heavy_rain`. Set one as Rain's `Preset`, or list several in WeatherCycle's
+  `Presets`: each shower then picks one at random and takes its peak and length
+  from it. Drop width grows with drop size, so big drops are 2–3 pixels wide.
 - **FishSchool** puts `Fish Count` fish (`water/fish/fish.gd`) on random water
   spots. They swim under the water layer and keep half their sprite size
   plus `Shore Margin` pixels off the shore in eight directions; they only spawn

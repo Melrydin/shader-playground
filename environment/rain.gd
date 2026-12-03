@@ -20,6 +20,12 @@ class Drop:
 	var size := 0.0
 
 
+## Copies its values onto this node when set; edit the fields below afterwards
+## to fine-tune without changing the preset file.
+@export var preset: RainPreset:
+	set(value):
+		preset = value
+		apply_preset(value)
 @export var raining: bool = true
 @export_range(0.0, 1.0, 0.01) var intensity: float = 0.6
 ## Seconds to go from dry to full rain and back.
@@ -31,7 +37,9 @@ class Drop:
 
 @export_group("Drops")
 @export_range(50.0, 1500.0, 10.0) var fall_speed: float = 420.0
+## Length and width in pixels for the smallest and the biggest drop.
 @export var drop_length := Vector2(2.0, 8.0)
+@export var drop_width := Vector2(1.0, 2.0)
 ## Sideways pixels per pixel of fall, and how much single drops stray from it.
 @export_range(-1.0, 1.0, 0.01) var slant: float = 0.12
 @export_range(0.0, 0.3, 0.01) var slant_spread: float = 0.04
@@ -60,6 +68,19 @@ func _ready() -> void:
 	_gust_noise.frequency = 1.0
 
 
+func apply_preset(rain_preset: RainPreset) -> void:
+	if rain_preset == null:
+		return
+	maximum_drops = rain_preset.maximum_drops
+	gust_strength = rain_preset.gust_strength
+	fall_speed = rain_preset.fall_speed
+	drop_length = rain_preset.drop_length
+	drop_width = rain_preset.drop_width
+	drop_color = rain_preset.drop_color
+	ring_radius = rain_preset.ring_radius
+	ring_seconds = rain_preset.ring_seconds
+
+
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set(GLOBAL_INTENSITY, 0.0)
 
@@ -75,12 +96,23 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	for drop in _drops:
-		var head := drop.position.round()
-		var length := lerpf(drop_length.x, drop_length.y, drop.size)
-		var color := Color(drop_color, drop_color.a * lerpf(0.45, 1.0, drop.size))
-		draw_line(head - (drop.direction * length).round(), head, color)
+		_draw_drop(drop)
 	for splash in _splashes:
 		_draw_splash(Vector2(splash.x, splash.y).round(), splash.w)
+
+
+func _draw_drop(drop: Drop) -> void:
+	var length := lerpf(drop_length.x, drop_length.y, drop.size)
+	var width := maxf(roundf(lerpf(drop_width.x, drop_width.y, drop.size)), 1.0)
+	var color := Color(drop_color, drop_color.a * lerpf(0.45, 1.0, drop.size))
+	# A thick line is centred on its path: odd widths sit on pixel centres, even
+	# ones on pixel edges, so the streak covers whole pixels either way.
+	var head := drop.position.round() + Vector2.ONE * (0.5 if fmod(width, 2.0) == 1.0 else 0.0)
+	var tail := head - (drop.direction * length).round()
+	if width <= 1.0:
+		draw_line(tail, head, color)
+	else:
+		draw_line(tail, head, color, width)
 
 
 # Small drops leave one pixel, big ones a pair that flies apart.

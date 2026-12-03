@@ -1,36 +1,51 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cttm1cftaislo"]
 
-[ext_resource type="Script" path="res://water/water_ripples.gd" id="1_ripples_script"]
-[ext_resource type="Shader" path="res://water/water_ripples.gdshader" id="2_ripples_shader"]
-[ext_resource type="Script" path="res://environment/rain.gd" id="3_rain_script"]
-[ext_resource type="Script" path="res://water/fish/fish_school.gd" id="4_fish_school_script"]
-[ext_resource type="Script" path="res://objects/leaves/falling_leaves.gd" id="5_leaves_script"]
-[ext_resource type="Texture2D" path="res://water/fish/koi_jump_sheet.png" id="6_koi_jump_sheet"]
-[ext_resource type="Script" path="res://environment/weather_cycle.gd" id="7_weather_script"]
+[ext_resource type="Script" uid="uid://1sxx17o4yeec" path="res://water/water_ripples.gd" id="1_ripples_script"]
+[ext_resource type="Shader" uid="uid://cwtvydfhr77h7" path="res://water/water_ripples.gdshader" id="2_ripples_shader"]
+[ext_resource type="Script" uid="uid://b5i5534lvo8qb" path="res://environment/rain.gd" id="3_rain_script"]
+[ext_resource type="Script" uid="uid://e5j1srce886p" path="res://water/fish/fish_school.gd" id="4_fish_school_script"]
+[ext_resource type="Script" uid="uid://o1ooa8it4vkf" path="res://objects/leaves/falling_leaves.gd" id="5_leaves_script"]
+[ext_resource type="Texture2D" uid="uid://cvu07gbt4bxpv" path="res://water/fish/koi_jump_sheet.png" id="6_koi_jump_sheet"]
+[ext_resource type="Script" uid="uid://ddrjmf25qb2ne" path="res://environment/weather_cycle.gd" id="7_weather_script"]
+[ext_resource type="Script" path="res://environment/rain_preset.gd" id="11_rain_preset_script"]
+[ext_resource type="Resource" path="res://environment/rain_presets/drizzle.tres" id="8_drizzle"]
+[ext_resource type="Resource" path="res://environment/rain_presets/shower.tres" id="9_shower"]
+[ext_resource type="Resource" path="res://environment/rain_presets/heavy_rain.tres" id="10_heavy_rain"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ripples"]
 shader = ExtResource("2_ripples_shader")
+shader_parameter/ring_color = Color(0.86, 0.94, 0.96, 0.75)
+shader_parameter/ring_squash = 0.6
+shader_parameter/shore_inset = 1.0
+shader_parameter/ring_wobble = 0.7
+shader_parameter/ring_gaps = 0.35
 
-[node name="WaterLife" type="Node2D"]
+[node name="WaterLife" type="Node2D" unique_id=1641264502]
 
-[node name="FishSchool" type="Node2D" parent="."]
+[node name="FishSchool" type="Node2D" parent="." unique_id=1469133059]
 z_index = 3
 script = ExtResource("4_fish_school_script")
 fish_sheet = ExtResource("6_koi_jump_sheet")
 
-[node name="WaterRipples" type="Node2D" parent="."]
+[node name="WaterRipples" type="Node2D" parent="." unique_id=926703315]
 z_index = 5
 material = SubResource("ShaderMaterial_ripples")
 script = ExtResource("1_ripples_script")
 
-[node name="FallingLeaves" type="Node2D" parent="."]
+[node name="FallingLeaves" type="Node2D" parent="." unique_id=1527776939]
 z_index = 11
 script = ExtResource("5_leaves_script")
 
-[node name="Rain" type="Node2D" parent="."]
+[node name="Rain" type="Node2D" parent="." unique_id=3089790]
 z_index = 20
 script = ExtResource("3_rain_script")
+maximum_drops = 1500
+gust_strength = 0.2
+fall_speed = 840.0
+drop_length = Vector2(4, 12)
 
-[node name="WeatherCycle" type="Node" parent="Rain"]
+[node name="WeatherCycle" type="Node" parent="Rain" unique_id=898352231]
 script = ExtResource("7_weather_script")
 start_raining = true
+presets = Array[ExtResource("11_rain_preset_script")]([ExtResource("8_drizzle"), ExtResource("9_shower"), ExtResource("10_heavy_rain")])
+peak_intensity = Vector2(0.8, 1)

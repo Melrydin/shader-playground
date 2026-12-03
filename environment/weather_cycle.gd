@@ -20,6 +20,9 @@ signal shower_ended
 @export var peak_intensity := Vector2(0.4, 1.0)
 ## Share of the shower spent at the top; the rest swells up and dies away.
 @export_range(0.0, 0.9, 0.05) var peak_share: float = 0.3
+## Each shower picks one of these at random and takes its look, peak and
+## length from it; an empty list uses the values above with Rain as it is.
+@export var presets: Array[RainPreset] = []
 ## Intensity while a shower is just starting or ending.
 @export_range(0.0, 0.5, 0.01) var drizzle_intensity: float = 0.08
 
@@ -62,8 +65,15 @@ func is_showering() -> bool:
 func _start_shower() -> void:
 	_showering = true
 	_phase_elapsed = 0.0
-	_phase_length = maxf(_random.randf_range(shower_seconds.x, shower_seconds.y), 1.0)
-	_peak = _random.randf_range(peak_intensity.x, peak_intensity.y)
+	var lengths := shower_seconds
+	var peaks := peak_intensity
+	if not presets.is_empty():
+		var chosen := presets[_random.randi_range(0, presets.size() - 1)]
+		_rain.apply_preset(chosen)
+		lengths = chosen.shower_seconds
+		peaks = chosen.peak_intensity
+	_phase_length = maxf(_random.randf_range(lengths.x, lengths.y), 1.0)
+	_peak = _random.randf_range(peaks.x, peaks.y)
 	_rain.intensity = drizzle_intensity
 	_rain.raining = true
 	shower_started.emit(_peak)
