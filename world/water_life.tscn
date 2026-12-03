@@ -4,6 +4,7 @@
 [ext_resource type="Shader" path="res://water/water_ripples.gdshader" id="2_ripples_shader"]
 [ext_resource type="Script" path="res://environment/rain.gd" id="3_rain_script"]
 [ext_resource type="Script" path="res://water/fish/fish_school.gd" id="4_fish_school_script"]
+[ext_resource type="Script" path="res://objects/leaves/falling_leaves.gd" id="5_leaves_script"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ripples"]
 shader = ExtResource("2_ripples_shader")
@@ -18,6 +19,10 @@ script = ExtResource("4_fish_school_script")
 z_index = 5
 material = SubResource("ShaderMaterial_ripples")
 script = ExtResource("1_ripples_script")
+
+[node name="FallingLeaves" type="Node2D" parent="."]
+z_index = 11
+script = ExtResource("5_leaves_script")
 
 [node name="Rain" type="Node2D" parent="."]
 z_index = 20

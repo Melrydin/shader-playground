@@ -107,6 +107,12 @@ shows both together.
   6 pixels off the shore. Now and then they touch the surface (one small ring)
   or jump out (`Jump Chance`): a lit fish above the water with a ring on
   take-off and landing.
+- **FallingLeaves** (`objects/leaves/falling_leaves.gd`) lets `Leaves per Second`
+  two-pixel leaves come loose from the crowns of visible trees. They flutter
+  down, drift with the WindController and land up to `Landing Spread` pixels
+  around the foot. On water they make a small ring and drift for
+  `Water Fade Seconds`, on land they fade over `Ground Fade Seconds`. Trees are
+  picked with a few random tries, so the cost does not grow with the tree count.
 
 **ObjectContainer** (`objects/y_sort_strips.gd`) is a Y-sorted container in the
 editor. At runtime it moves its objects into horizontal strips (`Strip Height`,
