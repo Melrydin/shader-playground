@@ -90,9 +90,9 @@ from water cost nothing. Turn off **Hide Without Water** for objects that move.
 
 ### Water life: rings, rain, fish and leaves
 
-`world/water_life.tscn` holds everything that lives on the water. Drag it into
-the main scene below `DualGrid`, after `GridContainer`; `world/water_demo.tscn`
-shows both together.
+`world/water_life.tscn` holds everything that lives on the water. The main scene
+instances it as `WaterLife`, after `GridContainer`, so the fish draw between
+riverbed and water.
 
 - **WaterRipples** draws one rectangle over the map; `water_ripples.gdshader`
   keeps the rings on water only. Rings are squashed ellipses one pixel wide that
