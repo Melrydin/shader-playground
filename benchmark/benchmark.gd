@@ -25,7 +25,11 @@ const ARGUMENTS := {
 	"warmup": "warmup_seconds",
 	"measure": "measure_seconds",
 	"seed": "random_seed",
+	"fish": "fish_count",
+	"reflections": "reflections_enabled",
+	"leaves": "leaves_enabled",
 }
+const METRICS: Array[String] = ["render_cpu", "render_gpu", "draw_calls", "objects"]
 
 @export_group("World")
 @export_range(10, 400, 1) var map_width: int = 100
@@ -38,6 +42,12 @@ const ARGUMENTS := {
 ## Empty: no rain.
 @export var rain_preset: RainPreset = preload("res://environment/rain_presets/heavy_rain.tres")
 @export_range(0.0, 1.0, 0.01) var rain_intensity: float = 1.0
+
+@export_group("Features")
+## -1 keeps the scene's fish count.
+@export_range(-1, 1000, 1) var fish_count: int = -1
+@export var reflections_enabled: bool = true
+@export var leaves_enabled: bool = true
 
 @export_group("Measurement")
 ## One measurement per zoom; 1 = 1:1, smaller shows more of the map.
@@ -53,6 +63,8 @@ var _view_index := 0
 var _elapsed := 0.0
 var _last_ticks := 0
 var _frame_times := PackedFloat64Array()
+# Metric name -> sum over the measured frames.
+var _metric_totals: Dictionary[String, float] = {}
 var _report: Array[String] = []
 
 
@@ -64,7 +76,10 @@ func _ready() -> void:
 	var world := WORLD_SCENE.instantiate()
 	_fill_world_grid(world.get_node("GridContainer/WorldGrid") as TileMapLayer)
 	_plant_trees(world.get_node("ObjectContainer"))
+	_set_up_features_before_start(world)
 	add_child(world)
+	_set_up_features_after_start()
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	add_child(_camera)
 	_camera.make_current()
 	_set_up_rain(world)
@@ -79,8 +94,40 @@ func _process(delta: float) -> void:
 	_elapsed += delta
 	if _elapsed > warmup_seconds:
 		_frame_times.append(frame_milliseconds)
+		_add_metrics()
 	if _elapsed >= warmup_seconds + measure_seconds:
 		_finish_view()
+
+
+func _add_metrics() -> void:
+	var viewport := get_viewport().get_viewport_rid()
+	var values: Array[float] = [
+		RenderingServer.viewport_get_measured_render_time_cpu(viewport),
+		RenderingServer.viewport_get_measured_render_time_gpu(viewport),
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+	]
+	for index in METRICS.size():
+		_metric_totals[METRICS[index]] = _metric_totals.get(METRICS[index], 0.0) + values[index]
+
+
+func _set_up_features_before_start(world: Node) -> void:
+	var school := world.find_child("FishSchool", true, false) as FishSchool
+	if school != null and fish_count >= 0:
+		school.fish_count = fish_count
+	var leaves := world.find_child("FallingLeaves", true, false) as FallingLeaves
+	if leaves != null and not leaves_enabled:
+		leaves.process_mode = Node.PROCESS_MODE_DISABLED
+		leaves.hide()
+
+
+# Reflections decide their visibility while the terrain is built.
+func _set_up_features_after_start() -> void:
+	if reflections_enabled:
+		return
+	for reflection: WaterReflection in get_tree().get_nodes_in_group(WaterReflection.GROUP):
+		reflection.hide_without_water = false
+		reflection.hide()
 
 
 func _apply_command_line(arguments: PackedStringArray) -> void:
@@ -181,6 +228,7 @@ func _start_view(index: int) -> void:
 	_camera.position = Vector2(map_width, map_height) * _tile_size * 0.5
 	_elapsed = 0.0
 	_frame_times.clear()
+	_metric_totals.clear()
 	_last_ticks = Time.get_ticks_usec()
 
 
@@ -207,9 +255,20 @@ func _format_result(view_name: String, frame_times: PackedFloat64Array) -> Strin
 		total += frame_time
 	var average := total / sorted.size()
 	var p99 := sorted[clampi(ceili(sorted.size() * 0.99) - 1, 0, sorted.size() - 1)]
+	var count := float(sorted.size())
 	return (
-		"| %s | %.0f | %.2f ms | %.0f | %d |"
-		% [view_name, 1000.0 / average, p99, 1000.0 / p99, sorted.size()]
+		"| %s | %.0f | %.2f ms | %.0f | %.2f | %.2f | %.0f | %.0f | %d |"
+		% [
+			view_name,
+			1000.0 / average,
+			p99,
+			1000.0 / p99,
+			_metric_totals.get("render_cpu", 0.0) / count,
+			_metric_totals.get("render_gpu", 0.0) / count,
+			_metric_totals.get("draw_calls", 0.0) / count,
+			_metric_totals.get("objects", 0.0) / count,
+			sorted.size(),
+		]
 	)
 
 
@@ -232,7 +291,10 @@ func _get_header() -> String:
 	)
 	return (
 		setup
-		+ "\n| View | Avg FPS | p99 frame time | p99 FPS | Frames |\n|---|---:|---:|---:|---:|"
+		+ (
+			"\n| View | Avg FPS | p99 frame time | p99 FPS | Render CPU ms"
+			+ " | GPU ms | Draw calls | Objects | Frames |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|"
+		)
 	)
 
 
